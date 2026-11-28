@@ -5,6 +5,9 @@ set -e
 M=$1
 cd /home/user/ushi-youtube/docu
 N=$2
+# 再起動などで途中まで書かれた場面は、読めないので消して作り直す
+ok() { [ -s "$1" ] && ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null | grep -q '[0-9]'; }
+for i in $(seq 0 $((N-1))); do f=$(printf ../output/segments_$M/%03d.mp4 $i); g=$(printf ../output/enc_$M/%03d.mp4 $i); [ -e $f ] && ! ok $f && rm -f $f $g; [ -e $g ] && ! ok $g && rm -f $g; done
 miss=$(for i in $(seq 0 $((N-1))); do f=$(printf ../output/segments_$M/%03d.mp4 $i); [ -s $f ] || echo $i; done | paste -sd,)
 if [ -n "$miss" ]; then python3 film.py $M --jobs 3 --no-master --only $miss; else python3 film.py $M --jobs 1 --no-master --only 0; fi
 cd ../output
