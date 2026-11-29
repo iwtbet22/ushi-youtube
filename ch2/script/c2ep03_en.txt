@@ -16,7 +16,7 @@ The Americas were the largest, and Japan was less than a quarter of the total.
 97 percent of sales came from consoles and software.
 The rest came from IP, such as movies, smartphone games, and merchandise.
 IP means the rights to works and characters, like Mario or Pokémon.
-In this video, we'll look at the year consoles sold, the year software sold, and the money made outside the core business, in that order.
+In this video, we'll look at the year consoles sold, the year software sold, the numbers from past consoles, and the money made outside the core business, in that order.
 On this channel, Mouke no Uragawa, we follow the money through the results of companies everyone knows.
 If you'd like to see other companies too, please subscribe now.
 The Switch 2 went on sale in June 2025.
@@ -29,8 +29,9 @@ Gross profit as a share of sales fell from 61 percent the year before to 39 perc
 The reason is what was sold.
 Within console and software sales, the share from hardware rose from 44 percent to 67 percent.
 The company explains that the Switch 2 has a lower margin than the original Switch.
-In other words, consoles earn a smaller share of profit than software does.
+Nintendo has also described console hardware in an earlier annual securities report as "hardware with a relatively low profit margin."
 Advertising spending also rose from 86.5 billion yen to 144.6 billion yen.
+Research and development spending, for the next consoles and software, also rose from 143.7 billion yen to 177.8 billion yen.
 As a result, operating profit rose 27 percent, but the operating margin fell from 24 percent to 16 percent.
 The more consoles sell, the bigger sales get.
 But the share of sales that becomes profit gets smaller.
@@ -53,10 +54,44 @@ The more consoles are out there, the more money comes in from other companies' s
 Spread the console first, then earn from software.
 At the results briefing, the president put it this way.
 "Our basic approach to the dedicated video game platform business, first expanding the hardware installed base and then selling software, has not changed."
+The same thing happened with the previous console.
+The original Switch went on sale in March 2017.
+Its best year for hardware was the year to March 2021, with 28.83 million units.
+Its best year for software was the following year, with 235.07 million copies.
+Even as hardware sales began to fall, software kept selling around 200 million copies a year for several years.
+In total, 155.92 million consoles and 1.528 billion copies of software have been sold.
+That's about 10 games per console.
+So how did the profit share move?
+In the year to March 2018, the original Switch's first full year, the gross margin was 38 percent.
+From there it rose almost every year, reaching 61 percent in the year to March 2025.
+Then, in the year the Switch 2 came out, it fell to 39 percent.
+It falls in the year a new console comes out, and rises as software sells.
+Nine years of numbers show the same pattern.
 That's the first half.
-In the second half: the Switch 2 price increase, money made outside the core business, and what's next for Nintendo.
+In the second half: a console that didn't spread, the Switch 2 price increase, money made outside the core business, and what's next for Nintendo.
 If you want to see what comes next, please subscribe to Mouke no Uragawa now.
-The price of that console has gone up.
+So what happens if a console doesn't spread?
+That was the Wii U, the console before the original Switch.
+The Wii U went on sale in 2012.
+In total, about 13.56 million units were sold.
+Its predecessor, the Wii, sold about 100 million.
+Around that time, Nintendo posted losses in its core business three years in a row.
+Operating losses were 37.3 billion yen in the year to March 2012, 36.4 billion in 2013, and 46.4 billion in 2014.
+The gross margin had fallen into the 20 percent range.
+The company explained why in its annual securities reports.
+For the year to March 2012: "Nintendo 3DS hardware, which is being sold at a loss."
+For the year to March 2013: "Wii U hardware is being sold below cost."
+Selling below cost means selling for less than it costs to make.
+Six months after launch, the 3DS got a big price cut.
+Nintendo chose to spread the console first, even if it meant selling the hardware at a loss.
+In total, 75.94 million 3DS consoles were sold, and the company later said the hardware's profitability improved.
+Even if you lose money on consoles, you can make it back if the console spreads and software sells.
+But Wii U software sold only about 100 million copies in total.
+Wii software sold more than 900 million.
+If the console doesn't spread, the software year never comes.
+With the 3DS, Nintendo cut the price to spread the console.
+This time, it has chosen the opposite: raising the price.
+And then, the price of that console went up.
 From May 25, 2026, the Japanese version of the Switch 2 went from 49,980 yen to 59,980 yen.
 Prices also went up in the United States and Europe from September.
 One reason is rising prices for parts such as memory.
@@ -64,6 +99,8 @@ The company expects rising parts prices and tariffs to affect its cost of sales 
 The president explained the reason for the price increase like this.
 "If we kept prices as they were, the profitability of the hardware would deteriorate significantly, and that could affect our business over the medium to long term."
 The company expects the impact to grow in the second half of the year, as more of its parts are bought at higher prices.
+Inventory at the end of September was 814.5 billion yen, up sharply from 539.8 billion yen at the end of March.
+The company says that besides production for the holiday season, it has been buying memory and other parts, whose prices are rising, according to plan.
 Consoles are products that depend heavily on the price of parts.
 But to earn from software, it first has to get consoles into many people's hands.
 The price increase is a difficult balance between the two.
