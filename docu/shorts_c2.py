@@ -103,7 +103,7 @@ N1 = [
            1307, GOLDF), move="in", els=[
           head("営業利益"),
           note(SRC_H1),
-          big("売上－12% 利益＋49%", 1060, 110, GOLD, until=0, anim="slam", sfx="boom"),
+          big("売上12%減 利益49%増", 1060, 110, GOLD, until=0, anim="slam", sfx="boom"),
           big("広めてから ソフトで稼ぐ", 1060, 110, WHITE, at=1, anim="rise"),
       ]),
     subscribe(1308, END),
