@@ -35,10 +35,10 @@ PHOTOS_USED = {}  # 名前 → ファイル名（下で入れる）
 HIBIYA = "Toho_Hibiya_Building_2018.jpg"        # 東宝日比谷ビル（日比谷シャンテ）
 CREA = "Tokyo_Takarazuka_Theater_2012.JPG"      # 東京宝塚ビル（東京宝塚劇場）
 SHINJUKU = "Shinjuku_toho_building_kabukicho_2015.jpg"  # 新宿東宝ビル（ゴジラの頭が入らないよう上だけ切り抜き）
-NANGAI = None
-TEIGEKI = None
+NANGAI = "Namba_Marui_Osaka_Japan01-r.jpg"  # 東宝南街ビル（なんばマルイ・TOHOシネマズなんば）
+TEIGEKI = "Imperial_Garden_Theater_Japan.jpg"  # 帝国劇場（建て替え前）
 CINEMA = None
-STUDIO = None
+STUDIO = "Toho_Studios.jpg"  # 東宝スタジオ（砧）
 
 
 def PH(name, fallback):
