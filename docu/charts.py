@@ -469,3 +469,93 @@ def plbars(rows, unit="億円", h=520, bw=130, gap=50, upto=None):
             d.rectangle((x, zero, x + bw, zero + bh), fill=col + (235,))
             d.text((x + bw / 2, zero - 16), txt, font=fit(txt, 40, bw + gap - 6), fill=col, anchor="ms")
     return im
+
+
+CHALK = (236, 240, 226)
+BOARD = (18, 46, 34, 225)
+
+
+def scatter(points, xlab, ylab, xr, yr, w=1500, h=760, upto=None, hi=(), xticks=(), yticks=(), line=None):
+    """散布図（20本目 監督の年俸：横＝推定年俸、縦＝勝率）。黒板の緑にチョークの白。
+    points = [(名前, x, y)]。upto までの点だけ描き、hi に入った名前は金色で大きく。
+    line = (y の値, 文字) で横の目安線を引く"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=18, fill=BOARD, outline=(120, 150, 120, 255), width=4)
+    x0, y0, x1, y1 = 170, 50, w - 60, h - 130
+
+    def px(v):
+        return x0 + (x1 - x0) * (v - xr[0]) / (xr[1] - xr[0])
+
+    def py(v):
+        return y1 - (y1 - y0) * (v - yr[0]) / (yr[1] - yr[0])
+
+    d.line((x0, y1, x1, y1), fill=CHALK + (230,), width=4)
+    d.line((x0, y0, x0, y1), fill=CHALK + (230,), width=4)
+    ft = _f(34, "NotoSansJP-Bold.ttf")
+    for v, s in xticks:
+        d.line((px(v), y1, px(v), y1 + 12), fill=CHALK + (200,), width=3)
+        d.text((px(v), y1 + 50), s, font=ft, fill=CHALK, anchor="ms")
+    for v, s in yticks:
+        d.line((x0 - 12, py(v), x0, py(v)), fill=CHALK + (200,), width=3)
+        d.line((x0, py(v), x1, py(v)), fill=CHALK + (40,), width=1)
+        d.text((x0 - 20, py(v)), s, font=ft, fill=CHALK, anchor="rm")
+    d.text(((x0 + x1) / 2, h - 30), xlab, font=_f(40, "NotoSansJP-Bold.ttf"), fill=L.GOLD, anchor="ms")
+    d.text((x0 + 10, y0 - 12), ylab, font=_f(40, "NotoSansJP-Bold.ttf"), fill=L.GOLD, anchor="ls")
+    if line:
+        v, s = line
+        for xx in range(x0, x1, 30):
+            d.line((xx, py(v), xx + 16, py(v)), fill=(226, 120, 90, 230), width=3)
+        d.text((x1 - 10, py(v) - 12), s, font=ft, fill=(226, 120, 90), anchor="rs")
+    shown = points if upto is None else points[:upto + 1]
+    for pt in shown:
+        name, x, y = pt[:3]
+        side = pt[3] if len(pt) > 3 else None
+        big = name in hi
+        r = 20 if big else 14
+        col = L.GOLD if big else CHALK
+        cx, cy = px(x), py(y)
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col + (255,), outline=(20, 20, 20, 255), width=2)
+        f = _f(44 if big else 34, "NotoSansJP-Bold.ttf")
+        left = side == "L" if side else cx > (x0 + x1) / 2 + 250
+        d.text((cx - r - 12 if left else cx + r + 12, cy), name, font=f, fill=col, anchor="rm" if left else "lm",
+               stroke_width=4, stroke_fill=(10, 30, 20))
+    return im
+
+
+def name_card(name, team, lines, amount, photo=None, focus=(0.5, 0.25), w=1500, h=520, amount_note="推定年俸"):
+    """監督の名刺（20本目）：写真｜名前・球団・現役と監督の実績｜推定年俸。黒板の緑"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=18, fill=BOARD, outline=(120, 150, 120, 255), width=4)
+    x = 40
+    if photo:
+        pw = round((h - 80) * 0.82)
+        ph = L.grade(L.cover(L.photo(photo), pw, h - 80, focus), "dark")
+        im.paste(ph, (40, 40))
+        d.rectangle((40, 40, 40 + pw, h - 40), outline=CHALK, width=3)
+        x = 80 + pw
+    right = 420
+    avail = w - x - right - 40
+    box = (x, 20, w - right, h - 20)
+    put(d, (x, 120), name, fit(name, 86, avail), L.WHITE, "ls", box)
+    put(d, (x, 180), team, fit(team, 40, avail, "NotoSansJP-Bold.ttf"), L.GOLD, "ls", box)
+    y = 250
+    for s in lines:
+        put(d, (x, y), s, fit(s, 38, avail, "NotoSansJP-Bold.ttf"), CHALK, "ls", box)
+        y += 58
+    if y - 40 > h - 20:
+        OVERFLOWS.append((name, "行が多すぎる", box))
+    # 右：推定年俸
+    cx = w - right / 2 - 20
+    d.line((w - right - 10, 50, w - right - 10, h - 50), fill=CHALK + (120,), width=2)
+    d.text((cx, 170), amount_note, font=_f(38, "NotoSansJP-Bold.ttf"), fill=CHALK, anchor="ms")
+    size = 96
+    while True:
+        g = L.gold(amount, size=size)
+        bb = g.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+        if bb[2] - bb[0] <= right - 40 or size <= 40:
+            break
+        size -= 4
+    im.alpha_composite(g, (round(cx - (bb[0] + bb[2]) / 2), round(300 - (bb[1] + bb[3]) / 2)))
+    return im
