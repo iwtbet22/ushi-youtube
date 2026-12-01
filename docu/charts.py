@@ -475,7 +475,7 @@ CHALK = (236, 240, 226)
 BOARD = (18, 46, 34, 225)
 
 
-def scatter(points, xlab, ylab, xr, yr, w=1500, h=760, upto=None, hi=(), xticks=(), yticks=(), line=None):
+def scatter(points, xlab, ylab, xr, yr, w=1500, h=760, upto=None, hi=(), xticks=(), yticks=(), line=None, labels=()):
     """散布図（20本目 監督の年俸：横＝推定年俸、縦＝勝率）。黒板の緑にチョークの白。
     points = [(名前, x, y)]。upto までの点だけ描き、hi に入った名前は金色で大きく。
     line = (y の値, 文字) で横の目安線を引く"""
@@ -492,7 +492,7 @@ def scatter(points, xlab, ylab, xr, yr, w=1500, h=760, upto=None, hi=(), xticks=
 
     d.line((x0, y1, x1, y1), fill=CHALK + (230,), width=4)
     d.line((x0, y0, x0, y1), fill=CHALK + (230,), width=4)
-    ft = _f(34, "NotoSansJP-Bold.ttf")
+    ft = _f(40, "NotoSansJP-Bold.ttf")
     for v, s in xticks:
         d.line((px(v), y1, px(v), y1 + 12), fill=CHALK + (200,), width=3)
         d.text((px(v), y1 + 50), s, font=ft, fill=CHALK, anchor="ms")
@@ -512,13 +512,18 @@ def scatter(points, xlab, ylab, xr, yr, w=1500, h=760, upto=None, hi=(), xticks=
         name, x, y = pt[:3]
         side = pt[3] if len(pt) > 3 else None
         big = name in hi
-        r = 20 if big else 14
+        r = 22 if big else 15
         col = L.GOLD if big else CHALK
         cx, cy = px(x), py(y)
         d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col + (255,), outline=(20, 20, 20, 255), width=2)
-        f = _f(44 if big else 34, "NotoSansJP-Bold.ttf")
+        if side == "N":
+            continue
+        f = _f(54 if big else 42, "NotoSansJP-Bold.ttf")
         left = side == "L" if side else cx > (x0 + x1) / 2 + 250
         d.text((cx - r - 12 if left else cx + r + 12, cy), name, font=f, fill=col, anchor="rm" if left else "lm",
+               stroke_width=4, stroke_fill=(10, 30, 20))
+    for x, y, txt in labels:  # 点が重なるところは、まとめて名前を書く
+        d.text((px(x), py(y)), txt, font=_f(38, "NotoSansJP-Bold.ttf"), fill=CHALK, anchor="lm",
                stroke_width=4, stroke_fill=(10, 30, 20))
     return im
 
