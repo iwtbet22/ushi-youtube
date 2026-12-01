@@ -1,10 +1,10 @@
 """2つ目のチャンネル「もうけの裏側」のショート動画 (縦 1080x1920)。
 
-  DOCU_VERTICAL=1 python3 docu/film.py short_c2n1
+  DOCU_VERTICAL=1 python3 docu/film.py short_c2n1   (short_c2t1)
 
-台本の文と数字は、本編の台本 (ch2/script/c2ep03_narration.txt。出典は c2ep03_factcheck.md) から取っている。
+台本の文と数字は、本編の台本 (ch2/script/c2ep02・c2ep03_narration.txt。出典は各回の factcheck) から取っている。
 置き方は 1つ目のチャンネルのショート (shorts_s3) と同じ (x=480 中心、幅 840 以内、絵は上半分、大きな文字はその下)。
-声は本編と同じ Nanami。読みの指定も本編 (c2ep03 の SPEECH_FIX) を使う。
+声は本編と同じ Nanami。読みの指定も本編 (各回の SPEECH_FIX) を使う。
 最後は本編への誘導ではなく、チャンネル登録をお願いして締める。
 """
 from functools import partial as P
@@ -12,6 +12,7 @@ from functools import partial as P
 import charts as C
 import look as L
 import props as R
+import c2ep02
 import c2ep03
 from c2ep01 import quote_card
 from film import E, S
@@ -27,6 +28,11 @@ def note(s, y=900):
 
 def bars(rows, unit, seed, tint, vmax=None):
     return pic(P(C.vbars, rows, unit, 420, 200, 70, vmax), seed, tint, 820, 480)
+
+
+def photo(name, seed, tint=(1.0, 1.0, 1.0), focus=(0.5, 0.45), rot=-3):
+    """霧の上に、白い縁の写真を1枚"""
+    return pic(P(R.print_photo, name, 760, rot, focus), seed, tint, 840, 520, 640)
 
 
 def subscribe(seed, lines):
@@ -110,3 +116,67 @@ N1 = [
 ]
 
 N1 = c2ep03._fix_speech(N1)
+
+
+# ---- 2本目：東宝 映画館が閉まった年、支えたのはビルの家賃 ---------------------------------
+SEG21 = "※東宝 2021年2月期 有価証券報告書（セグメント利益）"
+
+
+def years(rows, seed, tint, vmax=520):
+    """年ごとの棒 (東宝の本編と同じ数字。高さの基準をそろえて比べる)"""
+    rows = [(y[2:] + "年", v, t.replace("億円", ""), hi) for y, v, t, hi in rows]
+    return pic(P(C.vbars, rows, "億円", 480, 105, 26, vmax), seed, tint, 840, 520)
+
+
+T1 = [
+    S(["2020年の春、TOHOシネマズは、全国の映画館を休業したと報じられています。",
+       "2021年2月までの1年間、東宝の映画館の事業は、11億円の赤字でした。"],
+      photo(c2ep02.HIBIYA, 1401, BLUEF, (0.5, 0.5)), move="in", trans="cut", els=[
+          head("映画館が閉まった年"),
+          E(P(C.note, "※東宝日比谷ビル", 30), CX, 940),
+          big("全国の映画館が休業", 1060, 110, WHITE, until=0, anim="rise"),
+          big("映画館は 11億円の赤字", 1060, 110, RED, at=1, anim="slam", sfx="boom"),
+      ]),
+    S(["ところが、東宝は、その年も黒字でした。",
+       "営業利益は、224億円です。"],
+      pic(P(C.big_number, "2021年2月期 会社全体", "営業利益 224億円", 120), 1402, GOLDF, 820, 460), move="in", els=[
+          head("それでも黒字"),
+          note("※東宝 2021年2月期 決算短信"),
+          big("その年も 黒字", 1060, 140, GOLD, anim="slam", sfx="boom"),
+      ]),
+    S(["この年、いちばん利益を出したのは、映画ではありません。",
+       "ビルの家賃、不動産の事業です。利益は170億円でした。"],
+      bars([("映画", 103.51, "103億円", False), ("不動産", 170.62, "170億円", True)], "億円", 1403, GOLDF),
+      move="in", els=[
+          head("いちばん稼いだのは？"),
+          note(SEG21),
+          big("映画ではない", 1060, 140, WHITE, until=0, anim="rise"),
+          big("ビルの家賃", 1060, 160, GOLD, at=1, anim="slam", sfx="boom"),
+      ]),
+    S(["不動産の利益を6年並べると、166億円から190億円の間。",
+       "ほとんど動いていません。"],
+      years([(y, v, t, False) for y, v, t in c2ep02.RE_YEARS], 1404, GOLDF), move="in", els=[
+          head("不動産の利益（2021〜2026年2月期）", 70),
+          note("※東宝 各年の有価証券報告書（セグメント利益）", 950),
+          big("6年間 ほぼ同じ高さ", 1060, 120, GOLD, anim="slam", sfx="boom", delay=1.5),
+      ]),
+    S(["一方で、アニメも含めた映画の利益は、少ない年で103億円、多い年で508億円。",
+       "ヒットで大きく動く映画を、動かない家賃が、下から支えているのです。"],
+      years([(y, v, t, False) for y, v, t in c2ep02.FILM_YEARS], 1405, REDF), move="in", els=[
+          head("映画の利益（2021〜2025年2月期）", 70),
+          note("※東宝 各年の有価証券報告書（セグメント利益）", 950),
+          big("103億 〜 508億", 1060, 130, RED, until=0, anim="slam", sfx="boom"),
+          big("家賃が 下から支える", 1060, 120, GOLD, at=1, anim="slam", sfx="boom"),
+      ]),
+    S(["東宝は、1932年に、東京宝塚劇場という名前で始まりました。",
+       "劇場や映画館があった場所が、今は、貸しているビルになっています。"],
+      photo(c2ep02.CREA, 1406, GOLDF, (0.5, 0.5), 3), move="in", els=[
+          head("劇場の街の土地"),
+          E(P(C.note, "※東京宝塚ビル（東京宝塚劇場）", 30), CX, 940),
+          big("1932年 東京宝塚劇場", 1060, 110, WHITE, until=0, anim="rise"),
+          big("劇場 → ビルへ", 1060, 140, GOLD, at=1, anim="slam", sfx="boom"),
+      ]),
+    subscribe(1407, END),
+]
+
+T1 = c2ep02._fix_speech(T1)
