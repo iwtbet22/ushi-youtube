@@ -564,3 +564,142 @@ def name_card(name, team, lines, amount, photo=None, focus=(0.5, 0.25), w=1500, 
         size -= 4
     im.alpha_composite(g, (round(cx - (bb[0] + bb[2]) / 2), round(300 - (bb[1] + bb[3]) / 2)))
     return im
+
+
+# ---- 21本目（球団の値段）で使う部品：紺の証書・値札の白・朱の判子 -------------------------------
+NAVY = (16, 30, 60)
+PAPER = (246, 241, 228)
+SHU = (210, 64, 40)
+NAVYBOX = (12, 24, 50, 232)
+
+
+def _tag(d, x0, y0, x1, y1, fill=PAPER, outline=NAVY):
+    """値札の形（左端を山形に切り、ひもの穴をあける）"""
+    n = (y1 - y0) / 2
+    d.polygon([(x0 + n * 0.7, y0), (x1, y0), (x1, y1), (x0 + n * 0.7, y1), (x0, y0 + n)], fill=fill, outline=outline)
+    r = max(6, (y1 - y0) // 10)
+    cx, cy = x0 + n * 0.75, y0 + n
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0, 0, 0, 0), outline=outline, width=3)
+    return x0 + n * 0.75 + r + 16
+
+
+def price_card(buyer, seller, year, amount, lines=(), w=1560, h=520, sub="買った額"):
+    """値札カード：左に年と「売った→買った」、右に大きな値札"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=16, fill=NAVYBOX, outline=PAPER + (200,), width=3)
+    lw = w - 720
+    box = (30, 20, lw, h - 20)
+    put(d, (50, 100), year, _f(60), L.GOLD, "ls", box)
+    put(d, (50, 190), f"{seller} → {buyer}", fit(f"{seller} → {buyer}", 64, lw - 80), L.WHITE, "ls", box)
+    y = 270
+    for s in lines:
+        put(d, (50, y), s, fit(s, 40, lw - 80, "NotoSansJP-Bold.ttf"), PAPER, "ls", box)
+        y += 60
+    if y - 40 > h - 20:
+        OVERFLOWS.append((buyer, "行が多すぎる", box))
+    # 右：値札
+    x0, y0, x1, y1 = w - 680, 90, w - 40, h - 90
+    tx = _tag(d, x0, y0, x1, y1)
+    d.text((tx, y0 + 60), sub, font=_f(38, "NotoSansJP-Bold.ttf"), fill=NAVY, anchor="ls")
+    f = fit(amount, 110, x1 - tx - 30)
+    d.text(((tx + x1) / 2, y1 - 60), amount, font=f, fill=SHU, anchor="ms")
+    return im
+
+
+def source_card(paper, date, headline, note=None, w=1500, h=420):
+    """出典カード：新聞の切り抜き風。左上に「出典」、媒体と日付、見出し、右下に朱の「確認」の判子"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # 切り抜きのギザギザ
+    pts, step = [], 24
+    for i, x in enumerate(range(0, w + 1, step)):
+        pts.append((x, 6 if i % 2 else 0))
+    for i, x in enumerate(range(w, -1, -step)):
+        pts.append((x, h - (6 if i % 2 else 0)))
+    d.polygon(pts, fill=PAPER + (250,))
+    box = (20, 10, w - 20, h - 10)
+    d.rectangle((40, 40, 190, 96), fill=NAVY)
+    d.text((115, 80), "出典", font=_f(40, "NotoSansJP-Bold.ttf"), fill=PAPER, anchor="ms")
+    put(d, (220, 82), f"{paper}　{date}", fit(f"{paper}　{date}", 46, w - 280, "NotoSansJP-Bold.ttf"), NAVY, "ls", box)
+    d.line((40, 120, w - 40, 120), fill=NAVY + (160,), width=3)
+    hl = f"「{headline}」"
+    put(d, (60, 240), hl, fit(hl, 84, w - 360), (20, 20, 24), "ls", box)
+    if note:
+        put(d, (60, 330), note, fit(note, 38, w - 360, "NotoSansJP-Bold.ttf"), (80, 80, 90), "ls", box)
+    # 判子
+    cx, cy, r = w - 150, h - 130, 86
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=SHU + (230,), width=8)
+    d.text((cx, cy + 20), "確認", font=_f(54), fill=SHU + (230,), anchor="ms")
+    return im
+
+
+def calc_card(lines, result, title="球界金融道の計算", w=1500, h=None):
+    """自分たちの計算：式を1行ずつ、最後に答えを朱で"""
+    h = h or 150 + 84 * len(lines) + 150
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=16, fill=PAPER + (245,), outline=NAVY, width=5)
+    box = (20, 10, w - 20, h - 10)
+    d.rectangle((0, 0, w - 1, 90), fill=NAVY)
+    d.text((40, 64), title, font=_f(48, "NotoSansJP-Bold.ttf"), fill=PAPER, anchor="ls")
+    y = 180
+    for s in lines:
+        put(d, (60, y), s, fit(s, 58, w - 120, "NotoSansJP-Bold.ttf"), NAVY, "ls", box)
+        y += 84
+    put(d, (w - 60, h - 50), result, fit(result, 96, w - 120), SHU, "rs", box)
+    if y > h - 140:
+        OVERFLOWS.append((result, "行が多すぎる", box))
+    return im
+
+
+def tag_timeline(items, upto=None, hi=None, w=1760, h=600):
+    """値札つきの年表。items = [(年, 「売った→買った」, 額)]。上下交互に値札を下げる。
+    upto 番目まで表示、hi 番目を朱で強調"""
+    upto = len(items) - 1 if upto is None else upto
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=16, fill=NAVYBOX)
+    y = h // 2
+    d.line((40, y, w - 40, y), fill=PAPER + (220,), width=5)
+    n = len(items)
+    m = 150
+    tw, th = min(300, (w - 2 * m) / max(1, n - 1) * 1.7), 170
+    for i, (yr, who, amt) in enumerate(items):
+        if i > upto:
+            break
+        x = m + (w - 2 * m) * i / max(1, n - 1)
+        col = SHU if i == hi else L.GOLD
+        d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=col)
+        d.text((x, y + (52 if i % 2 == 0 else -28)), yr, font=_f(44), fill=PAPER, anchor="ms")
+        top = i % 2 == 1
+        ty0 = y + 80 if top else y - 80 - th
+        ty0 = y + 80 if top else y - 80 - th
+        d.line((x, y + (20 if top else -20), x, ty0 + (0 if top else th)), fill=PAPER + (160,), width=2)
+        x0 = x - tw / 2
+        x0 = min(max(x0, 10), w - 10 - tw)
+        tx = _tag(d, x0, ty0, x0 + tw, ty0 + th, fill=PAPER + (255,) if i != hi else (255, 236, 226, 255),
+                  outline=col if i == hi else NAVY)
+        box = (x0, ty0, x0 + tw, ty0 + th)
+        put(d, (tx, ty0 + 58), who, fit(who, 34, x0 + tw - tx - 12, "NotoSansJP-Bold.ttf"), NAVY, "ls", box)
+        put(d, (tx, ty0 + th - 30), amt, fit(amt, 62, x0 + tw - tx - 12), SHU, "ls", box)
+    return im
+
+
+def ratio_bars(rows, w=1500, vmax=None, unit="倍"):
+    """値段が売上の何倍か。rows = [(ラベル, 倍, 注, 朱か)]"""
+    vmax = vmax or max(v for _, v, _, _ in rows)
+    lh = 116
+    im = Image.new("RGBA", (w, lh * len(rows) + 30), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, im.height - 1), radius=14, fill=NAVYBOX)
+    lab_w = 460
+    for i, (lab, v, sub, hi) in enumerate(rows):
+        y = 15 + i * lh
+        d.text((lab_w - 24, y + 42), lab, font=fit(lab, 46, lab_w - 50, "NotoSansJP-Bold.ttf"), fill=PAPER, anchor="rm")
+        d.text((lab_w - 24, y + 88), sub, font=fit(sub, 28, lab_w - 50, "NotoSansJP-Bold.ttf"), fill=(180, 186, 200), anchor="rm")
+        bw = (w - lab_w - 250) * v / vmax
+        col = SHU if hi else L.GOLD
+        d.rectangle((lab_w, y + 22, lab_w + bw, y + 92), fill=col + (240,))
+        d.text((lab_w + bw + 20, y + 58), f"約{v:g}{unit}", font=_f(58), fill=col, anchor="lm")
+    return im
