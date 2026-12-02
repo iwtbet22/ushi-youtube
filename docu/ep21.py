@@ -381,6 +381,8 @@ SPEECH_FIX = dict(ep20.SPEECH_FIX)
 SPEECH_FIX.update({
     "日拓ホーム": "にったくホーム",      # にちひらけ（Wikipedia の読みは script/yomi.tsv）
     "使い減り": "つかいべり",            # つかいへり
+    "日本円で": "にほんえんで",          # check_word で微妙（にっぽんえん）
+    "最高額は": "さいこうがくは",        # check_word で微妙
 })
 
 
