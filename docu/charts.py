@@ -703,3 +703,191 @@ def ratio_bars(rows, w=1500, vmax=None, unit="倍"):
         d.rectangle((lab_w, y + 22, lab_w + bw, y + 92), fill=col + (240,))
         d.text((lab_w + bw + 20, y + 58), f"約{v:g}{unit}", font=_f(58), fill=col, anchor="lm")
     return im
+
+
+# ---- 22本目：白地に黒と赤の「契約書」 ---------------------------------------------------
+SHEET = (252, 250, 245)
+INKK = (24, 24, 28)
+RED = (198, 30, 38)
+GRAYK = (110, 108, 104)
+
+
+def _sheet(w, h, border=True, alpha=250):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w - 1, h - 1), fill=SHEET + (alpha,))
+    if border:
+        d.rectangle((10, 10, w - 11, h - 11), outline=INKK, width=4)
+        d.rectangle((22, 22, w - 23, h - 23), outline=INKK, width=1)
+    return im, d
+
+
+def clause_card(no, title, lines=(), amount=None, w=1560, h=None):
+    """契約書の条文：赤い「第N条」、黒い見出し、本文、右下に赤い額"""
+    h = h or 210 + 76 * len(lines) + (150 if amount else 40)
+    im, d = _sheet(w, h)
+    box = (30, 30, w - 30, h - 30)
+    d.text((70, 120), f"第{no}条", font=_f(64), fill=RED, anchor="ls")
+    put(d, (330, 120), title, fit(title, 64, w - 400), INKK, "ls", box)
+    d.line((70, 150, w - 70, 150), fill=INKK, width=2)
+    y = 230
+    for s in lines:
+        put(d, (90, y), s, fit(s, 50, w - 180, "NotoSansJP-Bold.ttf"), INKK, "ls", box)
+        y += 76
+    if amount:
+        put(d, (w - 70, h - 60), amount, fit(amount, 104, w - 160), RED, "rs", box)
+    return im
+
+
+def src_sheet(paper, date, headline, note=None, w=1500, h=400):
+    """出典カード（白地）：黒い「出典」、媒体と日付、見出し、赤い「確認」の判子"""
+    im, d = _sheet(w, h)
+    box = (30, 30, w - 30, h - 30)
+    d.rectangle((50, 50, 200, 106), fill=INKK)
+    d.text((125, 90), "出典", font=_f(40, "NotoSansJP-Bold.ttf"), fill=SHEET, anchor="ms")
+    put(d, (230, 92), f"{paper}　{date}", fit(f"{paper}　{date}", 46, w - 290, "NotoSansJP-Bold.ttf"), INKK, "ls", box)
+    hl = f"「{headline}」"
+    put(d, (60, 240), hl, fit(hl, 76, w - 340), INKK, "ls", box)
+    if note:
+        put(d, (64, 320), note, fit(note, 38, w - 340, "NotoSansJP-Bold.ttf"), GRAYK, "ls", box)
+    cx, cy, r = w - 150, h - 130, 84
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=RED, width=8)
+    d.text((cx, cy + 20), "確認", font=_f(52), fill=RED, anchor="ms")
+    return im
+
+
+def calc_sheet(lines, result, title="球界金融道の計算", w=1500):
+    """自分たちの計算（白地）：上に赤い帯、式、右下に赤い答え"""
+    h = 150 + 84 * len(lines) + 150
+    im, d = _sheet(w, h, border=False)
+    d.rectangle((0, 0, w - 1, h - 1), outline=RED, width=5)
+    d.rectangle((0, 0, w - 1, 90), fill=RED)
+    d.text((40, 64), title, font=_f(48, "NotoSansJP-Bold.ttf"), fill=SHEET, anchor="ls")
+    box = (20, 10, w - 20, h - 10)
+    y = 180
+    for s in lines:
+        put(d, (60, y), s, fit(s, 58, w - 120, "NotoSansJP-Bold.ttf"), INKK, "ls", box)
+        y += 84
+    put(d, (w - 60, h - 50), result, fit(result, 96, w - 120), RED, "rs", box)
+    return im
+
+
+def big_sheet(top, bottom, w=1400, h=480):
+    """大きな数字（白地）：上に黒い説明、下に赤い数字"""
+    im, d = _sheet(w, h)
+    box = (40, 30, w - 40, h - 30)
+    put(d, (w // 2, 150), top, fit(top, 60, w - 140, "NotoSansJP-Bold.ttf"), INKK, "ms", box)
+    put(d, (w // 2, h - 90), bottom, fit(bottom, 150, w - 140), RED, "ms", box)
+    return im
+
+
+def list_sheet(items, size=64, w=1400):
+    """箇条書き（白地、赤い四角のしるし）"""
+    lh = round(size * 1.9)
+    h = 80 + lh * len(items)
+    im, d = _sheet(w, h)
+    box = (30, 30, w - 30, h - 30)
+    for i, s in enumerate(items):
+        y = 60 + i * lh + lh // 2
+        d.rectangle((80, y - 16, 112, y + 16), fill=RED)
+        put(d, (150, y), s, fit(s, size, w - 220, "NotoSansJP-Bold.ttf"), INKK, "lm", box)
+    return im
+
+
+def table_sheet(header, rows, col_w, hi=None, size=46, row_h=96):
+    """表（白地）：見出しは黒地に白、hi 行は赤字"""
+    w = sum(col_w) + 60
+    h = row_h * (len(rows) + 1) + 60
+    im, d = _sheet(w, h)
+    box = (30, 30, w - 30, h - 30)
+    x0, y0 = 30, 30
+    d.rectangle((x0, y0, w - 30, y0 + row_h), fill=INKK)
+    x = x0
+    for c, cw in zip(header, col_w):
+        put(d, (x + cw // 2, y0 + row_h // 2), c, fit(c, size, cw - 30, "NotoSansJP-Bold.ttf"), SHEET, "mm", box)
+        x += cw
+    for r, row in enumerate(rows):
+        y = y0 + row_h * (r + 1)
+        d.line((x0, y + row_h, w - 30, y + row_h), fill=(190, 186, 178), width=2)
+        col = RED if r == hi else INKK
+        x = x0
+        for j, (c, cw) in enumerate(zip(row, col_w)):
+            put(d, (x + cw // 2, y + row_h // 2), c, fit(c, size, cw - 30, "NotoSansJP-Bold.ttf" if j == 0 else "NotoSerifJP-Black.ttf"),
+                col, "mm", box)
+            x += cw
+    return im
+
+
+def stairs(rows, upto=None, hi=None, w=1760, h=760):
+    """年俸の階段。rows = [(年, 球団, 円の値, 表示)]。高さは対数（桁の違いを1枚に収める）。
+    upto 段目まで表示、hi 段目を赤で強調"""
+    import math
+    upto = len(rows) - 1 if upto is None else upto
+    im, d = _sheet(w, h)
+    box = (30, 30, w - 30, h - 30)
+    vals = [math.log10(v) for _, _, v, _ in rows]
+    lo, top = min(vals) - 0.4, max(vals)
+    n = len(rows)
+    left, right, base, ceil = 70, w - 70, h - 130, 120
+    sw = (right - left) / n
+    for i, (yr, team, v, lab) in enumerate(rows):
+        if i > upto:
+            break
+        y = base - (base - ceil) * (vals[i] - lo) / (top - lo)
+        x0, x1 = left + i * sw, left + (i + 1) * sw
+        col = RED if i == hi else INKK
+        d.rectangle((x0 + 4, y, x1 - 4, base), fill=(col + (255,)) if i == hi else (60, 60, 66, 255))
+        put(d, ((x0 + x1) / 2, y - 18), lab, fit(lab, 40, sw - 8), col, "ms", box)
+        put(d, ((x0 + x1) / 2, base + 50), yr, fit(yr, 38, sw - 8), INKK, "ms", box)
+        put(d, ((x0 + x1) / 2, base + 92), team, fit(team, 28, sw - 8, "NotoSansJP-Bold.ttf"), GRAYK, "ms", box)
+    d.line((left, base, right, base), fill=INKK, width=4)
+    return im
+
+
+def pay_schedule(phase=2, w=1760, h=720):
+    """大谷の支払い表：2024〜2043年の20本の棒。2024〜33年は200万ドル（黒）、2034〜43年は6800万ドル（赤）。
+    phase 0：前半だけ、1：後半も、2：両方に説明"""
+    im, d = _sheet(w, h)
+    box = (30, 30, w - 30, h - 30)
+    left, right, base, ceil = 80, w - 60, h - 120, 170
+    n = 20
+    sw = (right - left) / n
+    for i in range(n):
+        yr = 2024 + i
+        later = i >= 10
+        if later and phase < 1:
+            continue
+        v = 68 if later else 2
+        y = base - (base - ceil) * v / 68
+        x0, x1 = left + i * sw + 6, left + (i + 1) * sw - 6
+        d.rectangle((x0, y, x1, base), fill=RED if later else INKK)
+        if i % 3 == 0 or i == n - 1:
+            d.text(((x0 + x1) / 2, base + 46), str(yr), font=_f(30), fill=INKK, anchor="ms")
+    d.line((left, base, right, base), fill=INKK, width=4)
+    mid = left + sw * 5
+    d.text((mid, base - 60), "毎年 200万ドル", font=_f(52), fill=INKK, anchor="ms")
+    d.text((mid, base - 120), "2024〜2033年　試合に出る10年", font=_f(36, "NotoSansJP-Bold.ttf"), fill=GRAYK, anchor="ms")
+    if phase >= 1:
+        m2 = left + sw * 15
+        d.text((m2, ceil - 50), "毎年 6800万ドル（後払い）", font=_f(52), fill=RED, anchor="ms")
+        d.text((m2, ceil - 100), "2034〜2043年", font=_f(36, "NotoSansJP-Bold.ttf"), fill=GRAYK, anchor="ms")
+    return im
+
+
+def hbars_sheet(rows, unit="", w=1500, vmax=None):
+    """横棒（白地）。rows = [(ラベル, 値, 表示, 注, 赤か)]"""
+    vmax = vmax or max(r[1] for r in rows)
+    lh = 120
+    h = lh * len(rows) + 70
+    im, d = _sheet(w, h)
+    lab_w = 470
+    for i, (lab, v, disp, sub, hi) in enumerate(rows):
+        y = 35 + i * lh
+        d.text((lab_w - 24, y + 48), lab, font=fit(lab, 46, lab_w - 70, "NotoSansJP-Bold.ttf"), fill=INKK, anchor="rm")
+        if sub:
+            d.text((lab_w - 24, y + 92), sub, font=fit(sub, 28, lab_w - 70, "NotoSansJP-Bold.ttf"), fill=GRAYK, anchor="rm")
+        bw = (w - lab_w - 330) * v / vmax
+        col = RED if hi else INKK
+        d.rectangle((lab_w, y + 26, lab_w + bw, y + 96), fill=col)
+        d.text((lab_w + bw + 20, y + 62), disp, font=fit(disp, 54, 300), fill=col, anchor="lm")
+    return im
