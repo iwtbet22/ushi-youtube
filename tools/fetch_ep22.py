@@ -23,7 +23,6 @@ FILES = {
     "ep22_ohtani_2022.jpg": ("Shohei Ohtani (52251755266) (cropped).jpg", "Mogami Kariya", "CC BY-SA 2.0"),
     "ep22_ohtani_2023.jpg": ("Shohei Ohtani (52968029396) (cropped).jpg", "Erik Drost", "CC BY 2.0"),
     "ep22_ohtani_dodgers.jpg": ("Dodgers at Nationals (53676737176).jpg", "All-Pro Reels", "CC BY-SA 2.0"),
-    "ep22_parade.jpg": ("Shohei Ohtani parade.jpg", "Garrett Brooks (Reunion)", "CC BY 4.0"),
     "ep22_soto.jpg": ("Juan Soto (53947750659) (cropped).jpg", "Jeffrey Hyde", "CC BY-SA 2.0"),
     "ep22_guerrero.jpg": ("Vladimir Guerrero Jr. (51324781714) (cropped).jpg", "Jeffrey Hayes", "CC BY 2.0"),
     "ep22_rogers.jpg": ("Interior of Rogers Centre (Roof Open) 2024.jpg", "JFVoll", "CC BY-SA 4.0"),

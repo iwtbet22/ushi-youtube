@@ -15,10 +15,11 @@ from PIL import Image, ImageDraw
 import charts as C
 import look as L
 import news as N
+import props as R
 import ep05
 import ep21
 from ep04 import _arrange
-from ep05 import A, CAL, W, SC, G
+from ep05 import A, W, SC, G
 from ep06 import check_unique
 from film import E, S
 
@@ -41,7 +42,7 @@ OH2022 = "ep22_ohtani_2022.jpg"           # エンゼルス（2022年）
 OH2023 = "ep22_ohtani_2023.jpg"           # エンゼルス（2023年）
 OHLA = "ep22_ohtani_dodgers.jpg"          # ドジャース（2024年）
 OHLA2 = "Dodgers_at_Nationals__53677192000___cropped2_.jpg"  # ドジャース（2024年、前の回で取り込み済み）
-PARADE = "ep22_parade.jpg"                # 優勝パレード（2025年）
+DODGER_AIR = "Dodger_Stadium_from_the_Air.jpg"
 SOTO = "ep22_soto.jpg"
 VLAD = "ep22_guerrero.jpg"
 ROGERS = "ep22_rogers.jpg"
@@ -84,8 +85,20 @@ OLD = (1.0, 0.97, 0.9)        # 昔の話（少し黄ばんだ紙）
 
 
 def PB(*items, tint=(1.0, 1.0, 1.0)):
-    """紙の上に図を置く"""
+    """紙の上に図を置く（図がなければ紙だけ。写真扱いにしないため compose を通さない）"""
+    if not items:
+        return PAPER(tint)
     return G(*items, base=PAPER(tint))
+
+
+def ink(s, size, color=INK):
+    """紙にじかに書く字（縁どりもぼかしもなし）。ep04 の文字の作り直し（黒い縁）に当たらないよう別の関数にする"""
+    return L.text(s, "NotoSerifJP-Black.ttf", size, color, 0, (0, 0, 0), False)
+
+
+def CAL(y, m, d, note=None):
+    """日めくり（紙の上。ep05 の CAL は暗い霧の上なので使わない）"""
+    return PB((P(R.calendar, y, m, d, note), 960, 300, 600, 470))
 
 
 def CLAUSE(no, title, lines=(), amount=None):
@@ -135,15 +148,15 @@ def chap(no, title):
     """章の扉（白い紙に、赤い「第N章」と黒い題）"""
     size = 96 if len(title) <= 12 else 80
     return dict(S([], PAPER(), move="in", hold=2.6, els=[
-        E(P(L.text, f"第{no}章", "NotoSerifJP-Black.ttf", 70, RED, 0, (0, 0, 0), False), 960, 330, anim="rise"),
-        E(P(L.text, title, "NotoSerifJP-Black.ttf", size, INK, 0, (0, 0, 0), False), 960, 520, delay=0.3, anim="zoom",
+        E(P(ink, f"第{no}章", 70, RED), 960, 330, anim="rise"),
+        E(P(ink, title, size), 960, 520, delay=0.3, anim="zoom",
           sfx="boom"),
     ]), chapter=f"第{no}章 {title}")
 
 
 def INKT(s, size, color=INK, y=440, at=0, until="same", **k):
     """紙の上にじかに書く大きな字（縁なし）"""
-    return E(P(L.text, s, "NotoSerifJP-Black.ttf", size, color, 0, (0, 0, 0), False), 960, y, at=at,
+    return E(P(ink, s, size, color), 960, y, at=at,
              until=at if until == "same" else until, anim=k.pop("anim", "rise"), sfx=k.pop("sfx", "boom"), **k)
 
 
@@ -162,8 +175,8 @@ OPEN = [
            W("いつ いくら受け取るのか", 5, L.WHITE, 120, 760),
        ], notes=[(2, "※2024年4月　ドジャースの大谷翔平"), (5, "※ドジャースタジアム")]),
     S([], PAPER(), move="in", hold=3.0, els=[
-        E(P(L.text, "大谷翔平の", "NotoSerifJP-Black.ttf", 110, INK, 0, (0, 0, 0), False), 960, 380, anim="zoom", sfx="boom"),
-        E(P(L.text, "契約", "NotoSerifJP-Black.ttf", 190, RED, 0, (0, 0, 0), False), 960, 600, delay=0.6, anim="rise"),
+        E(P(ink, "大谷翔平の", 110), 960, 380, anim="zoom", sfx="boom"),
+        E(P(ink, "契約", 190, RED), 960, 600, delay=0.6, anim="rise"),
     ]),
 ]
 
@@ -183,7 +196,7 @@ CH1 = [
         "大谷の契約は、97%が、後払いなのです。",
         "アメリカの新聞では、この形を言い出したのは、大谷本人だったと報じられています。"],
        [(0, CALC(["後払い 6億8000万ドル ÷ 総額 7億ドル"], "＝ 97%")), (1, BIG("大谷の契約のうち 後払いは", "97%")),
-        (2, A(OH2023, (0.5, 0.3)))], tag=T[1], els=[
+        (2, A(OH2023, (0.5, 0.1)))], tag=T[1], els=[
            W("言い出したのは 大谷本人", 2, L.WHITE, 120, 760),
        ], notes=[(2, "※2023年5月　エンゼルス時代　ロサンゼルス・タイムズの報道による")]),
 ]
@@ -205,9 +218,9 @@ CH2 = [
        ]),
     SC(["浮いた分で、ドジャースは、ほかの選手を集めることができます。",
         "大谷は、勝つためのお金を、球団に残した、とも言えます。"],
-       [(0, A(PARADE, (0.5, 0.4))), (1, A(DODGER2, (0.5, 0.5)))], tag=T[2], els=[
+       [(0, A(DODGER_AIR, (0.5, 0.5))), (1, A(DODGER2, (0.5, 0.5)))], tag=T[2], els=[
            W("浮いた分で ほかの選手を", 0, L.GOLD, 130, 760), W("勝つためのお金を 球団に", 1, L.WHITE, 130, 760),
-       ], notes=[(0, "※2025年11月　ドジャースの優勝パレード"), (1, "※ドジャースタジアム（2025年）")]),
+       ], notes=[(0, "※ドジャースタジアム（上空から）"), (1, "※ドジャースタジアム（2025年）")]),
     SC(["契約には、ほかにも珍しい決まりがあります。",
         "オーナーのマーク・ウォルター氏か、フリードマン編成本部長が、その役職を離れたら、大谷はその年の終わりに、契約を打ち切ることができます。",
         "そして、トレードを、すべて断る権利も持っています。"],
@@ -249,7 +262,7 @@ CH3 = [
     SC(["このチャンネルでは、契約書の数字を、1つずつ確かめてお伝えしています。",
         "次の章は、球場の外のお金です。続きが気になったら、チャンネル登録をして、待っていてください。"],
        [(0, PB()), (1, PB(tint=PINK))], tag=T[3], els=[
-           E(P(L.text, NAME, "NotoSerifJP-Black.ttf", 120, INK, 0, (0, 0, 0), False), 960, 360, at=0, until=0, anim="rise"),
+           E(P(ink, NAME, 120), 960, 360, at=0, until=0, anim="rise"),
            INKT("契約書の数字を 1つずつ確かめる", 70, GRAY, y=540, at=0),
            INKT("次は 球場の外のお金", 120, RED, y=380, at=1),
            INKT("チャンネル登録をして 待っていてください", 64, INK, y=560, at=1),
@@ -287,9 +300,9 @@ CH5 = [
         "2024年12月、フアン・ソトは、メッツと15年7億6500万ドルの契約を結びました。総額では、大谷より上です。後払いは、ありません。",
         "1年あたりにすると、5100万ドル。税の計算の上での大谷の4600万ドルより、上になります。",
         "2025年には、ゲレーロ・ジュニアが、ブルージェイズと14年5億ドル。"],
-       [(0, PB()), (1, A(SOTO, (0.5, 0.3))),
+       [(0, PB()), (1, A(SOTO, (0.5, 0.12))),
         (2, HB([("ソト（メッツ）", 51, "5100万ドル", "15年 7億6500万ドル", False), ("大谷（ドジャース）", 46, "約4600万ドル", "税の計算の上", True)])),
-        (3, A(VLAD, (0.5, 0.3)))], tag=T[5], els=[
+        (3, A(VLAD, (0.5, 0.12)))], tag=T[5], els=[
            INKT("ほかの大型契約", 160, INK, at=0),
            W("15年 7億6500万ドル", 1, L.GOLD, 140, 760), W("14年 5億ドル", 3, L.GOLD, 150, 760),
        ], notes=[(1, "※フアン・ソト（2024年）"), (3, "※ゲレーロ・ジュニア（2021年）")]),
@@ -352,7 +365,7 @@ ENDING = [
         (1, CLAUSE(8, "次回　12月25日 夜6時", ["昭和のスターたちは", "いくらもらっていたのか"], "昭和の年俸")),
         (2, PAPER())], hold=1.2, els=[
            W("次回 12月25日 夜6時", 0, RED, 120, 760),
-           E(P(L.text, NAME, "NotoSerifJP-Black.ttf", 110, INK, 0, (0, 0, 0), False), 960, 380, at=2, anim="rise"),
+           E(P(ink, NAME, 110), 960, 380, at=2, anim="rise"),
            INKT("ご覧いただき ありがとうございました", 70, GRAY, y=560, at=2),
        ]),
 ]

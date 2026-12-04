@@ -849,7 +849,7 @@ def pay_schedule(phase=2, w=1760, h=720):
     phase 0：前半だけ、1：後半も、2：両方に説明"""
     im, d = _sheet(w, h)
     box = (30, 30, w - 30, h - 30)
-    left, right, base, ceil = 80, w - 60, h - 120, 170
+    left, right, base, ceil = 80, w - 60, h - 120, 230
     n = 20
     sw = (right - left) / n
     for i in range(n):
@@ -861,7 +861,7 @@ def pay_schedule(phase=2, w=1760, h=720):
         y = base - (base - ceil) * v / 68
         x0, x1 = left + i * sw + 6, left + (i + 1) * sw - 6
         d.rectangle((x0, y, x1, base), fill=RED if later else INKK)
-        if i % 3 == 0 or i == n - 1:
+        if (i % 3 == 0 and i < n - 2) or i == n - 1:
             d.text(((x0 + x1) / 2, base + 46), str(yr), font=_f(30), fill=INKK, anchor="ms")
     d.line((left, base, right, base), fill=INKK, width=4)
     mid = left + sw * 5
