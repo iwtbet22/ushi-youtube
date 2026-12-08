@@ -27,11 +27,9 @@ LIC = {"cc-by-2.0": "CC BY 2.0", "cc-by-2.5": "CC BY 2.5", "cc-by-sa-2.0": "CC B
 
 def _render_timeline(scenes):
     """書き出し (python3 film.py 回) と同じ時間割を出す。
-    film.py は __main__ として動くので、各回が import した film に書いた VOICE や TAIL は使われない。
-    ここでも同じように、まっさらな film で時間を数える (概要欄のチャプターがずれないように)。"""
-    import runpy
-    fresh = runpy.run_path(str(Path(film.__file__)), run_name="film_render")
-    return fresh["timeline"](scenes)
+    film.py は書き出しのとき自分を film として登録するので、各回が film.style() で決めた声の速さが書き出しにも効く。
+    ここでも、各回が import した film の timeline をそのまま使う（概要欄のチャプターがずれないように）。"""
+    return film.timeline(scenes)
 
 
 def _hms(t):
