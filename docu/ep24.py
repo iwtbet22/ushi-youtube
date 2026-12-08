@@ -19,7 +19,7 @@ import look as L
 import strata as T
 from film import E, S
 
-film.style(rate="+10%", sub="line", label=True)
+film.style(sub="line", label=True)  # 声の速さは23本目までと同じ
 
 ROOT = Path(__file__).resolve().parent.parent
 TXT = (ROOT / "script" / "ep24_narration.txt").read_text(encoding="utf-8")
@@ -149,7 +149,7 @@ def parse():
 
 
 # ---- 数字のカード ---------------------------------------------------------------------------
-NUM = re.compile(r"約?[0-9][0-9.]*(?:億[0-9]*)?(?:万[0-9]*)?(?:千)?(?:円|ドル|万人|人|パーセント|か月分|倍|球団|年分|万部)")
+NUM = re.compile(r"(?:月給|月)?約?[0-9][0-9.]*(?:億[0-9]*)?(?:万[0-9]*)?(?:千)?(?:円|ドル|万人|人|パーセント|か月分|倍|球団|年分|万部)")
 KEYWORDS = ["ドラフト", "FA", "フリーエージェント", "逆指名", "ポスティング", "通達", "ストライキ", "交流戦", "育成選手",
             "人的補償", "労働組合", "10年選手制度", "任意引退", "年俸調停", "黒い霧", "放映権", "広告宣伝費", "中央値"]
 
@@ -159,7 +159,10 @@ def _label(sent, start):
     head = sent[:start]
     cut = max(head.rfind("。"), head.rfind("、"))
     lab = head[cut + 1:].strip()
-    lab = re.sub(r"(は|が|の|で|を|に|と|も|、)$", "", lab)
+    lab = re.sub(r"(その|この|あの|約)$", "", lab)
+    lab = re.sub(r"(は|が|で|を|に|と|も|、)$", "", lab)
+    if len(lab) < 2 or lab in ("その", "これ", "それ", "月給", "月"):
+        return None
     if len(lab) > 18:
         lab = "…" + lab[-17:]
     return lab or None
@@ -194,6 +197,8 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=0.0,
     xs = 120
     for i, s in enumerate(lines):
         for ci, val, lab in auto_cards(s):
+            if any(e["_val"] == val for e, _ in active):
+                continue  # 同じ数字のカードがもう出ている
             if len(active) >= len(SLOTS):
                 for e, _ in active:
                     e["until"] = max(e["at"][0] if isinstance(e["at"], tuple) else e["at"], i - 1)
@@ -202,6 +207,7 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=0.0,
             note = "※推定" if ("推定" in s or "報じられ" in s) and ("円" in val or "ドル" in val) else None
             e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (90, 90, 90), None, note,
                     84 if len(val) <= 12 else 64), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
+            e["_val"] = val
             els.append(e)
             active.append((e, i))
     photos = photo or []
@@ -329,12 +335,12 @@ def build():
                 E(P(T.chip, "3つ目　球団の財布", c, 52), 160, 570, at=3, anim="rise", anchor="tl"),
             ]))
             out.append(S(p[4:7], P(T.ground, -1, 12, -1), move="still", label="判定のしかた", src="判定は球界金融道の見方", els=[
-                E(P(T.stamp, "S", 230), 420, 420, at=(5, 0), anim="slam", sfx="boom"),
-                E(P(T.stamp, "A", 230), 960, 420, at=(5, 1), anim="slam", sfx="boom"),
-                E(P(T.stamp, "B", 230), 1500, 420, at=(5, 2), anim="slam", sfx="boom"),
-                E(P(T.big, "仕組みが変わった", (255, 255, 255), 44), 420, 640, at=(5, 0), anim="fade"),
-                E(P(T.big, "大きく動いた", (255, 255, 255), 44), 960, 640, at=(5, 1), anim="fade"),
-                E(P(T.big, "仕組みは同じ", (255, 255, 255), 44), 1500, 640, at=(5, 2), anim="fade"),
+                E(P(T.stamp, "S", 230), 420, 420, at=(1, 0), anim="slam", sfx="boom"),
+                E(P(T.stamp, "A", 230), 960, 420, at=(1, 2), anim="slam", sfx="boom"),
+                E(P(T.stamp, "B", 230), 1500, 420, at=(1, 4), anim="slam", sfx="boom"),
+                E(P(T.big, "仕組みが変わった", (255, 255, 255), 44), 420, 640, at=(1, 0), anim="fade"),
+                E(P(T.big, "大きく動いた", (255, 255, 255), 44), 960, 640, at=(1, 2), anim="fade"),
+                E(P(T.big, "仕組みは同じ", (255, 255, 255), 44), 1500, 640, at=(1, 4), anim="fade"),
             ]))
             out.append(cards_scene(p[7:], [(1, 0, "1955年から", "物価で直す"), (3, 0, "それより前", "初任給の何か月分で"),
                                            (4, 0, "多くは推定", "年俸の額")],
@@ -408,7 +414,7 @@ def answer_scenes(sec):
             {1986: "1000万円超", 1994: "2000万円台", 1998: "3000万円台", 2008: "横ばい", 2020: "4000万円台",
              2026: "5216万円"}), 960, 470, at=0, anim="fade"),
     ]))
-    rows = [("給料", "契約金が7年で36倍", "日本人の最高 6億5000万円"),
+    rows = [("給料", "契約金が7年で36倍", "最高6億5000万円"),
             ("お金の事件", "テレビと1枚の通達", "合併とストライキ"),
             ("球団の持ち主", "映画会社、12球団の形", "IT の会社、200億円")]
     els = []
@@ -443,8 +449,8 @@ def answer_scenes(sec):
     p5 = pars[5]  # 次回予告：一番上の空いた層に日付
     gr = [(GRADES[i], NOTE_GRADE[i]) for i in range(10)]
     out.append(S(p5, P(T.ground, 9, 94, 9), move="still", label="次回", src="", hold=1.5, els=[
-        E(P(T.column, gr, 10, 9, 1300, 700, None), 760, 495, anim="fade"),
-        E(P(T.card, "12月31日 夜6時", "2026年の契約更改 事件簿", T.COLORS[9], None, None, 70), 1500, 200, at=1, anim="slam",
+        E(P(T.column, gr, 10, 9, 1100, 700, None), 660, 495, anim="fade"),
+        E(P(T.card, "12月31日 夜6時", "2026年の契約更改 事件簿", T.COLORS[9], None, None, 70), 1570, 200, at=1, anim="slam",
           sfx="boom", anchor="t"),
     ]))
     return out

@@ -528,4 +528,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.modules["film"] = sys.modules["__main__"]  # 各回の film.style() をこの実行に効かせる
     main()

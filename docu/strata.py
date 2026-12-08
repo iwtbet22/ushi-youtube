@@ -22,7 +22,7 @@ DECADES = ["1930年代", "1940年代", "1950年代", "1960年代", "1970年代",
 # 古い層は焦げ茶、新しい層ほど青緑
 COLORS = [(112, 74, 50), (128, 84, 50), (156, 106, 52), (170, 136, 58), (140, 138, 66),
           (96, 132, 78), (62, 124, 100), (46, 118, 124), (42, 102, 142), (52, 84, 150)]
-VERDICT_COLOR = {"S": (214, 52, 46), "A": (226, 150, 40), "B": (120, 128, 140), "保留": (150, 150, 150)}
+VERDICT_COLOR = {"S": (255, 96, 84), "A": (226, 150, 40), "B": (120, 128, 140), "保留": (150, 150, 150)}
 
 
 def bright(c, k=1.35):
@@ -212,7 +212,7 @@ def meter(cur, grades):
             g = grades[k]
             fo = f(34 if len(g) == 1 else 20)
             d.text((10 + bw - 18 - tw(g, fo), y + (10 if len(g) == 1 else 18)), g, font=fo,
-                   fill=VERDICT_COLOR.get(g, (200, 200, 200)) if g != "B" else (235, 235, 235))
+                   fill=VERDICT_COLOR.get(g, (200, 200, 200)) if g != "B" else (235, 235, 235), stroke_width=3, stroke_fill=(20, 16, 14))
     return im
 
 
@@ -236,7 +236,7 @@ def column(grades, upto=10, hi=None, w=1500, h=760, title=None):
             g, note = grades[k] if isinstance(grades[k], tuple) else (grades[k], "")
             fo = f(44 if len(g) == 1 else 30)
             d.text((300, y + rh / 2 - (28 if len(g) == 1 else 20)), g, font=fo,
-                   fill=VERDICT_COLOR.get(g, (230, 230, 230)) if g != "B" else (245, 245, 245))
+                   fill=VERDICT_COLOR.get(g, (230, 230, 230)) if g != "B" else (245, 245, 245), stroke_width=3, stroke_fill=(20, 16, 14))
             if note:
                 d.text((420, y + rh / 2 - 20), note, font=f(32, False), fill=(245, 245, 245))
     return im
