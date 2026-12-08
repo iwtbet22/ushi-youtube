@@ -14,3 +14,4 @@ output/upload/
 output/kana_*
 output/enc_*/
 output/*.log
+output/wa_*.json
