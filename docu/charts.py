@@ -891,3 +891,197 @@ def hbars_sheet(rows, unit="", w=1500, vmax=None):
         d.rectangle((lab_w, y + 26, lab_w + bw, y + 96), fill=col)
         d.text((lab_w + bw + 20, y + 62), disp, font=fit(disp, 54, 300), fill=col, anchor="lm")
     return im
+
+
+# ---- 23本目：黄ばんだ新聞紙にセピアとえんじ（昭和の年俸） -----------------------------------------
+NEWS = (238, 228, 204)       # 生成りの新聞紙
+SEPIA = (70, 48, 30)         # 墨に近いセピア
+ENJI = (150, 30, 42)         # えんじ
+SEPIAL = (132, 108, 82)      # 薄いセピア（注）
+KRAFT = (196, 160, 112)      # 給料袋の茶封筒
+
+
+def _news(w, h, border=True, alpha=248):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w - 1, h - 1), fill=NEWS + (alpha,))
+    if border:
+        d.rectangle((8, 8, w - 9, h - 9), outline=SEPIA, width=3)
+    return im, d
+
+
+def _vtext(d, x, y, s, font, fill, gap=1.04):
+    """縦書き（1字ずつ下へ）。長音・括弧は回す代わりに縦向きの字に置き換える。y は先頭の字の上端"""
+    rep = {"ー": "｜", "-": "｜", "（": "︵", "）": "︶", "、": "︑", "。": "︒", "〜": "≀"}
+    size = font.size
+    for ch in s:
+        ch = rep.get(ch, ch)
+        d.text((x, y + size / 2), ch, font=font, fill=fill, anchor="mm")
+        y += size * gap
+    return y
+
+
+def midashi(cols, sub=None, date=None, w=1500, h=720, color=None):
+    """新聞の見出し：右から縦書きの大見出し（cols は1列ずつ）、下に横書きの小見出し、左上に日付"""
+    im, d = _news(w, h)
+    color = color or ENJI
+    n = len(cols)
+    top, bottom = 60, h - (170 if sub else 60)
+    size = min(170, int((bottom - top) / max(len(c) for c in cols) / 1.04))
+    colw = size * 1.45
+    x = w / 2 + (n - 1) * colw / 2
+    for i, c in enumerate(cols):
+        ch = (bottom - top - len(c) * size * 1.04) / 2  # 列ごとに上下の真ん中へ
+        _vtext(d, x, top + max(0, ch) if i else top, c, _f(size), color if i == 0 else SEPIA)
+        x -= colw
+    if date:
+        d.text((50, 70), date, font=_f(40, "NotoSansJP-Bold.ttf"), fill=SEPIAL, anchor="ls")
+    if sub:
+        d.line((40, h - 150, w - 40, h - 150), fill=SEPIA, width=3)
+        put(d, (w // 2, h - 60), sub, fit(sub, 58, w - 120, "NotoSansJP-Bold.ttf"), SEPIA, "ms", (20, 20, w - 20, h - 20))
+    return im
+
+
+def kyuryo(name, year, rows, total, note=None, w=1180, h=760):
+    """給料袋（茶封筒）：上に「給料」、名前と年、明細（rows = [(項目, 額)]）、下に えんじの合計"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 40, w - 1, h - 1), 16, fill=KRAFT + (255,))
+    d.polygon([(0, 60), (w // 2, 0), (w - 1, 60)], fill=(176, 140, 94, 255))
+    d.rectangle((40, 90, w - 40, h - 40), outline=SEPIA, width=3)
+    d.text((w // 2, 190), "給　料", font=_f(96), fill=SEPIA, anchor="ms")
+    box = (40, 90, w - 40, h - 40)
+    put(d, (80, 270), f"{year}　{name}", fit(f"{year}　{name}", 52, w - 160, "NotoSansJP-Bold.ttf"), SEPIA, "ls", box)
+    y = 360
+    for k, v in rows:
+        d.line((80, y + 22, w - 80, y + 22), fill=(150, 118, 80), width=2)
+        put(d, (90, y), k, fit(k, 46, w // 2 - 100, "NotoSansJP-Bold.ttf"), SEPIA, "ls", box)
+        put(d, (w - 90, y), v, fit(v, 54, w // 2 - 60), SEPIA, "rs", box)
+        y += 84
+    d.rectangle((80, h - 170, w - 80, h - 168), fill=SEPIA)
+    put(d, (w - 90, h - 80), total, fit(total, 84, w - 200), ENJI, "rs", box)
+    if note:
+        put(d, (90, h - 80), note, fit(note, 34, w // 2 - 120, "NotoSansJP-Bold.ttf"), SEPIAL, "ls", box)
+    return im
+
+
+def kiri(paper, date, headline, note=None, w=1500, h=420, quote=True):
+    """新聞の切り抜き（出典）：ギザギザの縁、媒体と日付、見出し"""
+    import random
+    rnd = random.Random(len(headline))
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    pts = []
+    for x in range(0, w, 30):
+        pts.append((x, rnd.randint(0, 10)))
+    for y in range(0, h, 30):
+        pts.append((w - rnd.randint(0, 10), y))
+    for x in range(w, 0, -30):
+        pts.append((x, h - rnd.randint(0, 10)))
+    for y in range(h, 0, -30):
+        pts.append((rnd.randint(0, 10), y))
+    d.polygon(pts, fill=(244, 236, 214, 252))
+    box = (20, 20, w - 20, h - 20)
+    d.rectangle((50, 46, 190, 100), fill=SEPIA)
+    d.text((120, 86), "出典", font=_f(38, "NotoSansJP-Bold.ttf"), fill=NEWS, anchor="ms")
+    put(d, (220, 88), f"{paper}　{date}", fit(f"{paper}　{date}", 44, w - 280, "NotoSansJP-Bold.ttf"), SEPIA, "ls", box)
+    hl = f"「{headline}」" if quote else headline
+    put(d, (60, 236), hl, fit(hl, 74, w - 120), SEPIA, "ls", box)
+    d.line((60, 262, w - 60, 262), fill=SEPIAL, width=2)
+    if note:
+        put(d, (64, 330), note, fit(note, 38, w - 120, "NotoSansJP-Bold.ttf"), SEPIAL, "ls", box)
+    return im
+
+
+def soroban(lines, result, title="球界金融道の計算", w=1500):
+    """計算（帳面風）：えんじの縦線2本と罫線、式、右下にえんじの答え"""
+    h = 150 + 86 * len(lines) + 150
+    im, d = _news(w, h, border=False)
+    d.rectangle((0, 0, w - 1, h - 1), outline=SEPIA, width=4)
+    d.text((50, 76), title, font=_f(48), fill=ENJI, anchor="ls")
+    d.line((40, 104, w - 40, 104), fill=ENJI, width=3)
+    d.line((40, 112, w - 40, 112), fill=ENJI, width=1)
+    box = (20, 10, w - 20, h - 10)
+    y = 186
+    for s in lines:
+        d.line((50, y + 22, w - 50, y + 22), fill=(205, 190, 160), width=2)
+        put(d, (64, y), s, fit(s, 56, w - 130, "NotoSansJP-Bold.ttf"), SEPIA, "ls", box)
+        y += 86
+    put(d, (w - 60, h - 50), result, fit(result, 96, w - 120), ENJI, "rs", box)
+    return im
+
+
+def monosashi(rows, upto=None, w=1700, vmax=None, title=None):
+    """2本のものさし：rows = [(名前, 元の額の表示, 物価で(億円), 給料で(億円) or None)]。
+    1人につき上下2本の横棒（物価＝セピア、給料＝えんじ）。目盛りはものさしの刻み"""
+    upto = len(rows) - 1 if upto is None else upto
+    vmax = vmax or max(max(r[2], r[3] or 0) for r in rows)
+    lh = 190
+    top = 120 if title else 60
+    h = top + lh * len(rows) + 90
+    im, d = _news(w, h)
+    box = (20, 20, w - 20, h - 20)
+    lab_w, right = 470, w - 470
+    if title:
+        put(d, (w // 2, 80), title, fit(title, 48, w - 120, "NotoSansJP-Bold.ttf"), SEPIA, "ms", box)
+    # ものさしの刻み（1億ごと）
+    base_y = top + lh * len(rows) + 10
+    sc = (right - lab_w) / vmax
+    d.line((lab_w, base_y, right, base_y), fill=SEPIA, width=3)
+    v = 0
+    while v <= vmax + 1e-6:
+        x = lab_w + v * sc
+        d.line((x, base_y, x, base_y - 18), fill=SEPIA, width=3)
+        d.text((x, base_y + 44), f"{v:g}億" if v else "0", font=_f(32, "NotoSansJP-Bold.ttf"), fill=SEPIAL, anchor="ms")
+        v += 1
+    for i, (name, orig, a, b) in enumerate(rows):
+        if i > upto:
+            break
+        y = top + i * lh
+        put(d, (lab_w - 30, y + 56), name, fit(name, 50, lab_w - 70, "NotoSansJP-Bold.ttf"), SEPIA, "rm", box)
+        put(d, (lab_w - 30, y + 116), orig, fit(orig, 34, lab_w - 70, "NotoSansJP-Bold.ttf"), SEPIAL, "rm", box)
+        d.rectangle((lab_w, y + 28, lab_w + a * sc, y + 82), fill=SEPIA)
+        t = f"物価で {yen(a)}"
+        d.text((lab_w + a * sc + 16, y + 56), t, font=fit(t, 40, 400), fill=SEPIA, anchor="lm")
+        if b:
+            d.rectangle((lab_w, y + 96, lab_w + b * sc, y + 150), fill=ENJI)
+            t = f"給料で {yen(b)}"
+            d.text((lab_w + b * sc + 16, y + 124), t, font=fit(t, 40, 400), fill=ENJI, anchor="lm")
+    return im
+
+
+def yen(oku):
+    """億円の数（1.12 など）を「約1億1200万円」に"""
+    man = round(oku * 10000 / 100) * 100
+    o, m = divmod(int(man), 10000)
+    if o and m:
+        return f"約{o}億{m}万円"
+    if o:
+        return f"約{o}億円"
+    return f"約{m}万円"
+
+
+def nenpyo(events, upto=None, hi=None, w=1760, h=640, y0=1935, y1=1990):
+    """横に長い年表：events = [(年, 名前, 額の表示)]。点を打ち、上下交互にラベル。hi 番目をえんじに"""
+    upto = len(events) - 1 if upto is None else upto
+    im, d = _news(w, h)
+    box = (20, 20, w - 20, h - 20)
+    left, right, mid = 80, w - 80, h // 2 + 20
+    d.line((left, mid, right, mid), fill=SEPIA, width=5)
+    for yr in range(1940, y1 + 1, 10):
+        x = left + (right - left) * (yr - y0) / (y1 - y0)
+        d.line((x, mid - 12, x, mid + 12), fill=SEPIA, width=3)
+        d.text((x, mid + 52), str(yr), font=_f(30, "NotoSansJP-Bold.ttf"), fill=SEPIAL, anchor="ms")
+    for i, (yr, name, lab) in enumerate(events):
+        if i > upto:
+            break
+        x = left + (right - left) * (yr - y0) / (y1 - y0)
+        col = ENJI if i == hi else SEPIA
+        r = 16 if i == hi else 11
+        d.ellipse((x - r, mid - r, x + r, mid + r), fill=col)
+        up = i % 2 == 0
+        ly = mid - 80 if up else mid + 110
+        d.line((x, mid - r if up else mid + r, x, ly + (10 if up else -50)), fill=col, width=2)
+        put(d, (x, ly - 60 if up else ly + 10), name, fit(name, 44, 290, "NotoSansJP-Bold.ttf"), col, "ms", box)
+        put(d, (x, ly if up else ly + 76), lab, fit(lab, 58, 290), col, "ms", box)
+    return im
