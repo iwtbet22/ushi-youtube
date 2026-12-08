@@ -36,6 +36,18 @@ OUT = ROOT / "output"
 LEAD, TAIL = 0.12, 0.32      # 文の前後の間
 FADE = 0.5                   # シーン間のクロスフェード
 VOICE = {"rate": "+0%", "pitch": "-4Hz"}  # 落ち着いた低めの語り
+# 24本目からの編集（参考チャンネルの分析 script/analytics/reference_deep_2026-12-08.md）。回のファイルで style() を呼ぶ
+STYLE = {"sub": "box", "label": False, "accent": None}
+
+
+def style(rate=None, sub=None, label=None, accent=None):
+    """回ごとの編集の型。rate は声の速さ ("+10%")、sub="line" で1行字幕（左下）、label=True で左上のラベルと右上の出典。
+    回のファイルの頭で呼ぶ（点検の道具も回のファイルを読み込むので、同じ声で調べられる）"""
+    if rate:
+        VOICE["rate"] = rate
+    for k, v in (("sub", sub), ("label", label), ("accent", accent)):
+        if v is not None:
+            STYLE[k] = v
 
 
 def E(fn, x, y, at=0, delay=0.0, until=None, anim="fade", anchor="c", sfx=None, dyn=False):
@@ -44,9 +56,10 @@ def E(fn, x, y, at=0, delay=0.0, until=None, anim="fade", anchor="c", sfx=None, 
     return dict(fn=fn, x=x, y=y, at=at, delay=delay, until=until, anim=anim, anchor=anchor, sfx=sfx, dyn=dyn)
 
 
-def S(lines, bg, move="in", tag=None, els=(), trans="fade", hold=0.0):
-    """シーン。bg() が Ken Burns 用の背景 (画面より大きい RGB) を返す"""
-    return dict(lines=lines, bg=bg, move=move, tag=tag, els=list(els), trans=trans, hold=hold)
+def S(lines, bg, move="in", tag=None, els=(), trans="fade", hold=0.0, label=None, src=None):
+    """シーン。bg() が Ken Burns 用の背景 (画面より大きい RGB) を返す。
+    label（左上、いま何の話か）と src（右上、出典）は、次に指定されるまで前のシーンのものが続く。"" で消す"""
+    return dict(lines=lines, bg=bg, move=move, tag=tag, els=list(els), trans=trans, hold=hold, label=label, src=src)
 
 
 # ---- タイムライン -----------------------------------------------------------
@@ -60,7 +73,12 @@ def _display(line):
 
 def timeline(scenes):
     out, t = [], 0.0
+    label = src = ""
     for sc in scenes:
+        if sc.get("label") is not None:
+            label = sc["label"]
+        if sc.get("src") is not None:
+            src = sc["src"]
         sents, st = [], 0.0
         for line in sc["lines"]:
             wav = tts.ensure(_speech(line), **VOICE)
@@ -68,7 +86,7 @@ def timeline(scenes):
             sents.append({"start": st, "dur": d, "text": _display(line), "wav": wav})
             st += d
         dur = math.ceil((st + sc["hold"]) * FPS) / FPS
-        out.append({"start": t, "dur": dur, "sents": sents})
+        out.append({"start": t, "dur": dur, "sents": sents, "label": label, "src": src})
         t += dur
     return out, t
 
@@ -86,8 +104,40 @@ def pages(text):
     return pages(text[:best]) + pages(text[best:])
 
 
+def line_pages(text, n=None):
+    """1行字幕のページ。読点・句点で切って、n 字までまとめる。長い句はまん中あたりで切る"""
+    n = n or look.LINE_MAX
+    parts, cur = [], ""
+    for c in text:
+        cur += c
+        if c in "、。？！":
+            parts.append(cur)
+            cur = ""
+    if cur:
+        parts.append(cur)
+    out = []
+    for p in parts:
+        while len(p) > n:
+            k = len(p) // 2 if len(p) < 2 * n else n
+            out.append(p[:k])
+            p = p[k:]
+        if out and len(out[-1]) + len(p) <= n and not out[-1].endswith("。"):
+            out[-1] += p
+        else:
+            out.append(p)
+    return out
+
+
+def subtitle(p):
+    return look.subtitle_line(p) if STYLE["sub"] == "line" else look.subtitle(p)
+
+
+def subtitle_pos(sp):
+    return look.subtitle_line_pos(sp) if STYLE["sub"] == "line" else look.subtitle_pos(sp)
+
+
 def sub_pages(sent):
-    ps = pages(sent["text"])
+    ps = line_pages(sent["text"]) if STYLE["sub"] == "line" else pages(sent["text"])
     total = sum(len(p) for p in ps)
     out, t = [], sent["start"]
     for p in ps:
@@ -101,7 +151,14 @@ def sub_pages(sent):
 def el_times(e, item):
     """要素が出ている時間 (シーンの頭からの秒)。ナレーションのないシーン (章の扉) は頭から数える"""
     sents = item["sents"]
-    t0 = (sents[e["at"]]["start"] if sents else 0.0) + e["delay"]
+    if isinstance(e["at"], tuple):  # (文の番号, 句の番号)：その文の、句（読点で区切った塊）の頭で出す
+        s = sents[e["at"][0]]
+        text = s["text"]
+        cuts = [0] + [i + 1 for i, c in enumerate(text) if c in "、。" and i + 1 < len(text)]
+        off = cuts[min(e["at"][1], len(cuts) - 1)]
+        t0 = s["start"] + LEAD + (s["dur"] - LEAD - TAIL) * off / max(1, len(text)) + e["delay"]
+    else:
+        t0 = (sents[e["at"]]["start"] if sents else 0.0) + e["delay"]
     t1 = item["dur"] if e["until"] is None else sents[e["until"]]["start"] + sents[e["until"]]["dur"]
     return t0, t1
 
@@ -139,8 +196,11 @@ class SceneRenderer:
         self.still = [_has_text(fn) for _, fn in fns]
         # dyn=True の要素は、毎フレーム fn(出てからの秒数) で描き直す
         self.sprites = [None if e["dyn"] else e["fn"]() for e in sc["els"]]
-        self.subs = [(a, b, look.subtitle(p)) for s in item["sents"] for a, b, p in sub_pages(s)]
+        self.subs = [(a, b, subtitle(p)) for s in item["sents"] for a, b, p in sub_pages(s)]
         self.tag = look.chapter_tag(sc["tag"]) if sc["tag"] else None
+        on = STYLE["label"]
+        self.label = look.topic_label(item["label"], STYLE["accent"]) if on and item.get("label") else None
+        self.src = look.source_tag(item["src"]) if on and item.get("src") else None
         self.times = [el_times(e, item) for e in sc["els"]]
 
     def _background(self, t):
@@ -202,9 +262,13 @@ class SceneRenderer:
             im.alpha_composite(s, (max(0, x), max(0, y)), (max(0, -x), max(0, -y)))
         if self.tag:
             im.alpha_composite(self.tag, (W - self.tag.width - 60, 40))
+        if self.label:
+            im.alpha_composite(self.label, (look.LABEL_X, look.LABEL_Y))
+        if self.src:
+            im.alpha_composite(self.src, (W - self.src.width - look.LABEL_X, look.LABEL_Y + 6))
         for a, b, sp in self.subs:
             if a <= t < b:
-                im.alpha_composite(sp, look.subtitle_pos(sp))
+                im.alpha_composite(sp, subtitle_pos(sp))
         im.alpha_composite(look.grain(no))
         return im.convert("RGB")
 
@@ -369,7 +433,16 @@ def check(scenes, items):
         for s, b, box in charts.OVERFLOWS:
             print(f"scene {i}: text out of its box: {s!r} {b} > {box}")
             problems += 1
-        subs = [(a, b, look.subtitle(p)) for s in it["sents"] for a, b, p in sub_pages(s)]
+        subs = [(a, b, subtitle(p)) for s in it["sents"] for a, b, p in sub_pages(s)]
+        # 左上のラベル・右上の出典と、要素の重なり
+        tops = []
+        if STYLE["label"]:
+            if it.get("label"):
+                lb = look.topic_label(it["label"], STYLE["accent"])
+                tops.append((look.LABEL_X, look.LABEL_Y, look.LABEL_X + lb.width, look.LABEL_Y + lb.height))
+            if it.get("src"):
+                sb = look.source_tag(it["src"])
+                tops.append((W - sb.width - look.LABEL_X, look.LABEL_Y, W - look.LABEL_X, look.LABEL_Y + 6 + sb.height))
         for e in sc["els"]:
             sp = e["fn"](9.0) if e["dyn"] else e["fn"]()
             x, y = _place(e, sp)
@@ -377,8 +450,15 @@ def check(scenes, items):
             if box[0] < -40 or box[1] < -40 or box[2] > W + 40 or box[3] > H + 40:
                 print(f"scene {i}: element off screen {box}")
                 problems += 1
+            bb0 = sp.split()[3].point(lambda v: 255 if v > 60 else 0).getbbox()
+            if bb0:
+                vb0 = (x + bb0[0], y + bb0[1], x + bb0[2], y + bb0[3])
+                for tb in tops:
+                    if vb0[0] < tb[2] and vb0[2] > tb[0] and vb0[1] < tb[3] and vb0[3] > tb[1]:
+                        print(f"scene {i}: element overlaps label/source {vb0}")
+                        problems += 1
             for a, b, ss in subs:
-                sx, sy = look.subtitle_pos(ss)
+                sx, sy = subtitle_pos(ss)
                 # 要素の見える部分 (文字のある範囲) が字幕帯に重なるか
                 bb = sp.split()[3].point(lambda v: 255 if v > 60 else 0).getbbox()
                 if not bb:

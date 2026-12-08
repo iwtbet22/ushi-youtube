@@ -235,6 +235,55 @@ def subtitle_pos(sprite):
     return (W - sprite.width) // 2, H - SUB_BOTTOM - sprite.height
 
 
+LINE_MAX = 24            # 1行字幕の最大の字数（24本目から）
+LINE_SIZE = 52
+LABEL_X, LABEL_Y = 46, 34
+
+
+def subtitle_line(s, size=None):
+    """1行の短い字幕（左下）。白い字に太い黒の縁、外側に細い黄色の縁。帯は付けない"""
+    size = size or LINE_SIZE
+    f = font("NotoSansJP-Black.ttf", size)
+    d0 = ImageDraw.Draw(Image.new("L", (1, 1)))
+    tw = d0.textlength(s, font=f)
+    pad = 16
+    im = Image.new("RGBA", (round(tw) + pad * 2, round(size * 1.5) + pad), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.text((pad, pad // 2), s, font=f, fill=(255, 214, 64), stroke_width=11, stroke_fill=(255, 214, 64))
+    d.text((pad, pad // 2), s, font=f, fill=WHITE, stroke_width=7, stroke_fill=(18, 18, 22))
+    return im
+
+
+def subtitle_line_pos(sprite):
+    if VERTICAL:
+        return SAFE_CX - sprite.width // 2, SUB_LOW - sprite.height
+    return 56, H - 46 - sprite.height
+
+
+def topic_label(s, accent=None):
+    """左上の「いま何の話か」のラベル。差し色の帯に白い字"""
+    accent = accent or GOLD
+    f = font("NotoSansJP-Black.ttf", 34)
+    tw = ImageDraw.Draw(Image.new("L", (1, 1))).textlength(s, font=f)
+    im = Image.new("RGBA", (round(tw) + 52, 62), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=10, fill=tuple(accent) + (235,))
+    d.text((26, 8), s, font=f, fill=WHITE, stroke_width=2, stroke_fill=tuple(int(c * 0.45) for c in accent))
+    return im
+
+
+def source_tag(s):
+    """右上の出典（小さく、半透明の黒地に白）"""
+    f = font("NotoSansJP-Bold.ttf", 24)
+    s = s if s.startswith(("出典", "球界金融道")) else "出典：" + s
+    tw = ImageDraw.Draw(Image.new("L", (1, 1))).textlength(s, font=f)
+    im = Image.new("RGBA", (round(tw) + 32, 42), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=8, fill=(0, 0, 0, 150))
+    d.text((16, 6), s, font=f, fill=(236, 236, 236))
+    return im
+
+
 def chapter_tag(s):
     """右上の小さな章ラベル (いま何の話か)"""
     f = font("NotoSerifJP-Black.ttf", 30)
