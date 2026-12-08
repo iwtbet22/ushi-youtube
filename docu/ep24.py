@@ -183,7 +183,7 @@ def auto_cards(sent):
     return out[:3]
 
 
-SLOTS = [190, 420, 650]  # カードを積む高さ（左の列）
+SLOTS = [160, 390, 620]  # カードを積む高さ（左の列）
 
 
 def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=0.0, extra=None):
@@ -277,7 +277,7 @@ def verdict_scene(par, k):
 def column_scene(lines, upto, hi=None, title=None, label="", src="判定は球界金融道の見方", hold=1.5, k=None):
     gr = [(GRADES[i], NOTE_GRADE[i]) for i in range(10)]
     return S(lines, P(T.ground, 9 if k is None else k, 333, 9 if upto >= 10 else upto - 1), move="still", hold=hold,
-             label=label, src=src, els=[E(P(T.column, gr, upto, hi, 1500, 800, title), 960, 520, anim="fade")])
+             label=label, src=src, els=[E(P(T.column, gr, upto, hi, 1500, 720, title), 960, 485, anim="fade")])
 
 
 def cards_scene(lines, cards, label, src, k=None, hold=0.0, photo=None):
@@ -315,7 +315,7 @@ def build():
                 E(P(T.big, "いつ変わった？", (232, 196, 110), 170), 960, 400, at=2, anim="slam", sfx="boom"),
             ]))
             out.append(S(p[8:], P(T.ground, 9, 6, 9), move="still", label="90年のお金", src="", hold=1.0, els=[
-                E(P(T.column, [("", "") for _ in range(10)], 10, None, 1100, 760, "10年ずつ、10回"), 760, 520,
+                E(P(T.column, [("", "") for _ in range(10)], 10, None, 1100, 700, "10年ずつ、10回"), 760, 495,
                   at=0, anim="fade"),
                 E(P(T.big, "答えは最後に", (232, 196, 110), 90), 1600, 520, at=1, anim="rise"),
             ]))
@@ -385,7 +385,7 @@ def build():
 def subscribe_scene(par, k):
     lines = sentences(par)
     return S(lines, P(T.ground, k, 404, k), move="still", label="まだ3層目", src="", hold=0.6, els=[
-        E(P(T.column, [(GRADES[i], NOTE_GRADE[i]) for i in range(10)], 3, 2, 1100, 760, None), 700, 520, anim="fade"),
+        E(P(T.column, [(GRADES[i], NOTE_GRADE[i]) for i in range(10)], 3, 2, 1100, 700, None), 700, 495, anim="fade"),
         E(P(T.chip, "チャンネル登録", (214, 52, 46), 60), 1560, 520, at=1, anim="slam", sfx="boom"),
     ])
 
@@ -443,7 +443,7 @@ def answer_scenes(sec):
     p5 = pars[5]  # 次回予告：一番上の空いた層に日付
     gr = [(GRADES[i], NOTE_GRADE[i]) for i in range(10)]
     out.append(S(p5, P(T.ground, 9, 94, 9), move="still", label="次回", src="", hold=1.5, els=[
-        E(P(T.column, gr, 10, 9, 1300, 760, None), 760, 560, anim="fade"),
+        E(P(T.column, gr, 10, 9, 1300, 700, None), 760, 495, anim="fade"),
         E(P(T.card, "12月31日 夜6時", "2026年の契約更改 事件簿", T.COLORS[9], None, None, 70), 1500, 200, at=1, anim="slam",
           sfx="boom", anchor="t"),
     ]))
