@@ -44,7 +44,7 @@ def heard_tokens(ipa):
 
 
 def particle_positions(s):
-    """文の中の、助詞の「は」（読みがワ）の位置（字の番号）"""
+    """文の中の、ワと読む「は」（助詞と、「では」「または」など）の位置（字の番号）"""
     pos, i = [], 0
     for n in pyopenjtalk.run_frontend(s):
         w = n["string"]
@@ -53,6 +53,8 @@ def particle_positions(s):
             continue
         if w == "は" and n["pos"] == "助詞" and n["pron"] in ("ワ", "ハ"):
             pos.append(j)
+        elif len(w) > 1 and w.endswith("は") and n["pron"].rstrip("’").endswith("ワ"):
+            pos.append(j + len(w) - 1)  # 「では」「または」「あるいは」など、ひとかたまりの語の終わりの「は」
         i = j + len(w)
     return pos
 

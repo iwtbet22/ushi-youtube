@@ -34,6 +34,11 @@ def _render_timeline(scenes):
     return fresh["timeline"](scenes)
 
 
+def _hms(t):
+    """YouTube のチャプターの時刻。1時間を超える動画は h:mm:ss"""
+    return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
+
+
 def chapters(mod):
     items, _ = _render_timeline(mod.SCENES)
     out = ["0:00 オープニング"]
@@ -42,7 +47,7 @@ def chapters(mod):
         if named:
             if "chapter" in sc:
                 t = int(it["start"])
-                out.append(f"{t // 60}:{t % 60:02d} {sc['chapter']}")
+                out.append(f"{_hms(t)} {sc['chapter']}")
             continue
         if sc["lines"]:
             continue
@@ -52,11 +57,16 @@ def chapters(mod):
             title = f"事件簿{fn.args[0]:02d} {fn.args[2]}"
         else:
             title = fn.args[1]
-        out.append(f"{t // 60}:{t % 60:02d} {title}")
+        out.append(f"{_hms(t)} {title}")
     t = int(items[-1]["start"])
-    out.append(f"{t // 60}:{t % 60:02d} エンディング")
+    out.append(f"{_hms(t)} エンディング")
     # YouTube はチャプターの間隔が10秒未満だとチャプター全体を無効にするので、すぐ次が来るものは外す
-    sec = [int(x.split()[0].split(":")[0]) * 60 + int(x.split()[0].split(":")[1]) for x in out]
+    def _sec(x):
+        n = 0
+        for v in x.split()[0].split(":"):
+            n = n * 60 + int(v)
+        return n
+    sec = [_sec(x) for x in out]
     return [x for k, x in enumerate(out) if k == len(out) - 1 or sec[k + 1] - sec[k] >= 10]
 
 

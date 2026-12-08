@@ -19,7 +19,7 @@ import look as L
 import strata as T
 from film import E, S
 
-film.style(sub="line", label=True)  # 声の速さは23本目までと同じ
+film.style(rate="+10%", sub="line", label=True)  # 声を約10%速く（research.md の見た目の項）
 
 ROOT = Path(__file__).resolve().parent.parent
 TXT = (ROOT / "script" / "ep24_narration.txt").read_text(encoding="utf-8")
@@ -189,7 +189,7 @@ def auto_cards(sent):
 SLOTS = [160, 390, 620]  # カードを積む高さ（左の列）
 
 
-def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=0.0, extra=None):
+def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0, extra=None):
     """1段を1つのシーンに。数字のカードを左に積み、写真は右、メーターは右端"""
     lines = sentences(par)
     els = []
@@ -260,7 +260,7 @@ def topic(par):
 
 # ---- 特別な場面 ----------------------------------------------------------------------------
 def door_scene(k, title):
-    return S([], P(T.ground, k, 900 + k, k), move="still", hold=2.4, trans="fade",
+    return S([], P(T.ground, k, 900 + k, k), move="still", hold=4.0, trans="fade",
              label=f"{k + 1}層目 {T.DECADES[k]}", src="", els=[
                  E(P(T.door, k, title), 960, 470, anim="zoom", sfx="boom"),
                  E(P(T.meter, k, GRADES[:k]), 1910, 560, anim="fade", anchor="r"),
@@ -276,7 +276,7 @@ def verdict_scene(par, k):
         E(P(T.stamp, g, 280), 1560, 700, at=(0, 1) if len(lines[0]) > 12 else 0, delay=0.1, anim="slam", sfx="boom"),
         E(P(T.meter, k, GRADES[:k + 1]), 1910, 560, at=(0, 1), anim="fade", anchor="r"),
     ]
-    return S(lines, P(T.ground, k, 700 + k, k), move="still", els=els, hold=2.0,
+    return S(lines, P(T.ground, k, 700 + k, k), move="still", els=els, hold=3.5,
              label=f"{T.DECADES[k]}｜判定", src="判定は球界金融道の見方")
 
 
@@ -306,6 +306,25 @@ def build():
     out = []
     for sec in secs:
         title = sec["title"]
+        n0 = len(out)
+        _build_section(sec, title, out)
+        if len(out) > n0 and title != "オープニング":
+            out[n0]["chapter"] = chapter_name(title)
+    return out
+
+
+def chapter_name(title):
+    """概要欄のチャプターの名前"""
+    m = re.match(r"(\d+)層目(?: (前半|後半))? (\S+) (.*)", title)
+    if m:
+        if m.group(2) == "後半":
+            return f"{m.group(1)}層目 後半　{m.group(3)} {m.group(4)}"
+        return f"{m.group(1)}層目 {m.group(3)}" + (" 前半" if m.group(2) else "") + f"　{m.group(4)}"
+    return {"判定のしかた": "判定のしかた"}.get(title, title.split(" ")[0])
+
+
+def _build_section(sec, title, out):
+    if True:
         m = re.match(r"(\d+)層目(?: (前半|後半))? (\S+) (.*)", title)
         if title == "オープニング":
             p = sentences(sec["pars"][0])
@@ -325,7 +344,7 @@ def build():
                   at=0, anim="fade"),
                 E(P(T.big, "答えは最後に", (232, 196, 110), 90), 1600, 520, at=1, anim="rise"),
             ]))
-            continue
+            return
         if title == "判定のしかた":
             p = sentences(sec["pars"][0])
             c = (200, 160, 60)
@@ -345,7 +364,7 @@ def build():
             out.append(cards_scene(p[7:], [(1, 0, "1955年から", "物価で直す"), (3, 0, "それより前", "初任給の何か月分で"),
                                            (4, 0, "多くは推定", "年俸の額")],
                                    "判定のしかた", "内閣府 長期経済統計、朝日新聞社『値段史年表』"))
-            continue
+            return
         if title.startswith("中間の確認"):
             p = sentences(sec["pars"][0])
             out.append(column_scene(p[:2], 5, None, "下から5つの層", "中間の確認", hold=0.5))
@@ -357,12 +376,12 @@ def build():
                                960, 470, at=0, anim="fade"),
                              E(P(T.big, "約20年、1億円台で止まっていた", (232, 196, 110), 70), 960, 820, at=1, anim="slam", sfx="boom"),
                          ]))
-            continue
+            return
         if title.startswith("答え"):
             out.extend(answer_scenes(sec))
-            continue
+            return
         if not m:
-            continue
+            return
         k = int(m.group(1)) - 1
         half = m.group(2)
         dec = T.DECADES[k]
@@ -370,7 +389,7 @@ def build():
         if half != "後半":
             out.append(door_scene(k, sub if not half else "前半　" + sub))
         else:
-            out.append(S([], P(T.ground, k, 950, k), move="still", hold=2.0, label=f"{k + 1}層目 {dec}", src="", els=[
+            out.append(S([], P(T.ground, k, 950, k), move="still", hold=3.5, label=f"{k + 1}層目 {dec}", src="", els=[
                 E(P(T.big, "2004年", T.bright(T.COLORS[k], 1.6), 200, "8層目の後半　再編、スト、球団に200億円"), 960, 470,
                   anim="zoom", sfx="boom"),
                 E(P(T.meter, k, GRADES[:k]), 1910, 560, anim="fade", anchor="r")]))
@@ -385,7 +404,6 @@ def build():
             tp = topic(body) or topic(par.split("\n", 1)[-1])
             label = f"{dec}｜{tp}" if tp else f"{k + 1}層目 {dec}"
             out.append(build_par(body, k, label, src_for(body), photo=photo_for(body)))
-    return out
 
 
 def subscribe_scene(par, k):
