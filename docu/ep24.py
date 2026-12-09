@@ -194,6 +194,29 @@ def _vs(val):
     return 156 if len(val) <= 5 else (128 if len(val) <= 7 else 100)
 
 
+def _place(active, i, h, top=None, bottom=860):
+    """カードを積む高さを決める。入りきらないときは、前の文までに出たカードを消して上から積み直す
+    （同じ文で出たカードは残して、その下に積む）"""
+    top = SLOTS[0] if top is None else top
+    y = top if not active else active[-1][0]["y"] + active[-1][0]["_h"] + 20
+    if y + h <= bottom and len(active) < 3:
+        return y
+    keep = [(e, s) for e, s in active if (e["at"][0] if isinstance(e["at"], tuple) else e["at"]) == i]
+    for e, s in active:
+        if (e, s) not in keep:
+            e["until"] = max(e["at"][0] if isinstance(e["at"], tuple) else e["at"], i - 1)
+    # 同じ文で出たカードは、まだ画面に出ていないので、上から詰め直す
+    while keep and top + sum(e["_h"] + 20 for e, _ in keep) + h > bottom:
+        e, _ = keep.pop(0)
+        e["until"] = (e["at"][0] if isinstance(e["at"], tuple) else e["at"]) - 1  # 入りきらないカードは出さない（数字は字幕と声にある）
+    y = top
+    for e, _ in keep:
+        e["y"] = y
+        y += e["_h"] + 20
+    active[:] = keep
+    return y
+
+
 def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0, extra=None):
     """1段を1つのシーンに。数字のカードを左に積み、写真は右、メーターは右端"""
     lines = sentences(par)
@@ -207,12 +230,7 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0,
             note = "※推定" if ("推定" in s or "報じられ" in s) and ("円" in val or "ドル" in val) else None
             vs = _vs(val)
             h = round(vs * 1.25) + (64 if lab else 0) + (46 if note else 0) + 30
-            y = SLOTS[0] if not active else active[-1][0]["y"] + active[-1][0]["_h"] + 20
-            if len(active) >= len(SLOTS) or y + h > 860:  # 積み切れないときは前のカードを消して上から
-                for e, _ in active:
-                    e["until"] = max(e["at"][0] if isinstance(e["at"], tuple) else e["at"], i - 1)
-                active = []
-                y = SLOTS[0]
+            y = _place(active, i, h)
             e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (90, 90, 90), None, note,
                     vs), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
             e["_h"] = h
@@ -306,10 +324,16 @@ def column_scene(lines, upto, hi=None, title=None, label="", src="判定は球�
 def cards_scene(lines, cards, label, src, k=None, hold=0.0, photo=None):
     """手で決めたカード（(文, 句, 値, 見出し)）を左に積む"""
     els = []
+    active = []
     for n, (i, ci, val, lab) in enumerate(cards):
-        els.append(E(P(T.card, val, lab, T.COLORS[k] if k is not None else (200, 160, 60), None, None,
-                       _vs(val)), 120, SLOTS[n % 3], at=(i, ci),
-                     until=None, anim="rise", anchor="tl", sfx=None))
+        vs = _vs(val)
+        h = round(vs * 1.25) + (64 if lab else 0) + 30
+        y = _place(active, i, h)
+        e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (200, 160, 60), None, None, vs), 120, y,
+              at=(i, ci), until=None, anim="rise", anchor="tl", sfx=None)
+        e["_h"] = h
+        els.append(e)
+        active.append((e, i))
     if photo:
         name, focus, cap = photo
         els.append(E(P(T.photo_panel, name, focus, 600, 760, cap), 1120, 50, anim="fade", anchor="tl"))
