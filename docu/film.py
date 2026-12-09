@@ -43,8 +43,11 @@ STYLE = {"sub": "box", "label": False, "accent": None, "vignette": 0.75}
 def style(rate=None, sub=None, label=None, accent=None, vignette=None):
     """回ごとの編集の型。rate は声の速さ ("+10%")、sub="line" で1行字幕（左下）、label=True で左上のラベルと右上の出典。
     回のファイルの頭で呼ぶ（点検の道具も回のファイルを読み込むので、同じ声で調べられる）"""
-    if rate:
-        VOICE["rate"] = rate
+    # 古い回 (ep04/05/06) を読み込むと VOICE・TAIL が +8% などに書き換わるので、ここで従来の値に戻してから指定を当てる
+    global LEAD, TAIL
+    LEAD, TAIL = 0.12, 0.32
+    VOICE.clear()
+    VOICE.update({"rate": rate or "+0%", "pitch": "-4Hz"})
     for k, v in (("sub", sub), ("label", label), ("accent", accent), ("vignette", vignette)):
         if v is not None:
             STYLE[k] = v

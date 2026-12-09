@@ -23,12 +23,8 @@ def ts(t):
 
 
 def main(mod):
-    # 書き出し (python3 film.py MODULE) では film.py 自身が __main__ として動くので、各回が import した film に
-    # 書き込む VOICE・TAIL などは効かず、film.py の初期値が使われる。字幕も同じ値で時刻を出す
-    keep = {k: getattr(film, k) for k in ("VOICE", "LEAD", "TAIL")}
+    # 書き出しは film.py が回のファイルを film として読み込むので、回のファイルの VOICE・TAIL がそのまま効く。字幕も同じ値で出す
     scenes = importlib.import_module(mod).SCENES
-    for k, v in keep.items():
-        setattr(film, k, v)
     items, total = film.timeline(scenes)
     out, n = [], 0
     for it in items:

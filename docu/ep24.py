@@ -19,7 +19,7 @@ import look as L
 import strata as T
 from film import E, S
 
-# 12/9 ユーザー指示で、字幕・声の速さとも従来の決まりに戻した（research.md の依頼と直し）
+film.style()  # 12/9 ユーザー指示で、字幕・声の速さとも従来の決まりに戻した（research.md の依頼と直し）
 
 ROOT = Path(__file__).resolve().parent.parent
 TXT = (ROOT / "script" / "ep24_narration.txt").read_text(encoding="utf-8")
