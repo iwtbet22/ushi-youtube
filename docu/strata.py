@@ -231,14 +231,14 @@ def column(grades, upto=10, hi=None, w=1500, h=760, title=None):
         show = k < upto
         a = 255 if (hi is None or k == hi or (isinstance(hi, (set, list, tuple)) and k in hi)) else 140
         d.rectangle((0, y + 3, w, y + rh - 3), fill=c + ((a if show else 40),))
-        d.text((30, y + rh / 2 - 22), DECADES[k], font=f(38), fill=(255, 255, 255, 255 if show else 90))
+        d.text((30, y + rh / 2 - 27), DECADES[k], font=f(46), fill=(255, 255, 255, 255 if show else 90))
         if show and k < len(grades) and grades[k]:
             g, note = grades[k] if isinstance(grades[k], tuple) else (grades[k], "")
-            fo = f(44 if len(g) == 1 else 30)
-            d.text((300, y + rh / 2 - (28 if len(g) == 1 else 20)), g, font=fo,
+            fo = f(52 if len(g) == 1 else 36)
+            d.text((330, y + rh / 2 - (32 if len(g) == 1 else 22)), g, font=fo,
                    fill=VERDICT_COLOR.get(g, (230, 230, 230)) if g != "B" else (245, 245, 245), stroke_width=3, stroke_fill=(20, 16, 14))
             if note:
-                d.text((420, y + rh / 2 - 20), note, font=f(32, False), fill=(245, 245, 245))
+                d.text((460, y + rh / 2 - 25), note, font=f(42, False), fill=(245, 245, 245))
     return im
 
 
@@ -250,7 +250,7 @@ def steps(points, w=1500, h=640, unit="万円", title=None, color=(232, 196, 110
     if title:
         fo = f(46)
         d.text((w / 2 - tw(title, fo) / 2, 6), title, font=fo, fill=(240, 240, 240))
-    x0, x1, y0, y1 = 120, w - 60, h - 70, top + 30
+    x0, x1, y0, y1 = 120, w - 100, h - 70, top + 40
     ys = [p[0] for p in points]
     vmax = vmax or max(p[1] for p in points) * 1.15
     X = lambda yr: x0 + (yr - ys[0]) / max(1, ys[-1] - ys[0]) * (x1 - x0)  # noqa: E731
@@ -260,9 +260,10 @@ def steps(points, w=1500, h=640, unit="万円", title=None, color=(232, 196, 110
     d.line(pts, fill=color, width=8, joint="curve")
     for (a, b), (x, y) in zip(points, pts):
         d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=color)
-        d.text((x - 40, y0 + 12), str(a), font=f(28, False), fill=(220, 220, 220))
+        d.text((x - 40, y0 + 12), str(a), font=f(36, False), fill=(220, 220, 220))
         lab = (labels or {}).get(a, f"{b}{unit}")
-        d.text((x - tw(lab, f(32)) / 2, y - 58), lab, font=f(32), fill=(255, 255, 255))
+        lx = min(max(x - tw(lab, f(40)) / 2, 0), w - tw(lab, f(40)) - 4)  # 端で切れないように
+        d.text((lx, y - 64), lab, font=f(40), fill=(255, 255, 255))
     return im
 
 

@@ -255,6 +255,8 @@ def photo_for(par):
 
 
 def topic(par):
+    if re.match(r"[0-9０-９]+つ目の層", par):
+        return None
     if par.startswith("1つ目") or "1つ目の物差し" in par[:20]:
         return "給料（今のお金で）"
     if par.startswith("2つ目"):
@@ -447,10 +449,10 @@ def answer_scenes(sec):
             ("球団の持ち主", "映画会社、12球団の形", "IT の会社、200億円")]
     els = []
     for n, (a, b, c) in enumerate(rows):
-        y = 230 + n * 190
-        els.append(E(P(T.chip, a, (90, 90, 96), 40), 120, y + 20, at=(4 + n, 0), anim="rise", anchor="tl"))
-        els.append(E(P(T.card, b, "1950年代", T.COLORS[2], 600, None, 52), 520, y, at=(4 + n, 1), anim="rise", anchor="tl"))
-        els.append(E(P(T.card, c, "2000年代", T.COLORS[7], 600, None, 52), 1160, y, at=(4 + n, 2), anim="rise", anchor="tl"))
+        y = 150 + n * 230
+        els.append(E(P(T.chip, a, (90, 90, 96), 50), 80, y + 40, at=(4 + n, 0), anim="rise", anchor="tl"))
+        els.append(E(P(T.card, b, "1950年代", T.COLORS[2], 660, None, 66), 450, y, at=(4 + n, 1), anim="rise", anchor="tl"))
+        els.append(E(P(T.card, c, "2000年代", T.COLORS[7], 660, None, 66), 1150, y, at=(4 + n, 2), anim="rise", anchor="tl"))
     out.append(S(p1[3:7], P(T.ground, 9, 90, 9), move="still", label="答え｜比べる", src="判定は球界金融道の見方", els=[
         E(e["fn"], e["x"], e["y"], at=(e["at"][0] - 3, e["at"][1]), anim="rise", anchor="tl") for e in els]))
     out.append(S(p1[7:], P(T.ground, 2, 91, 9), move="still", label="答え", src="判定は球界金融道の見方", hold=1.2, els=[
