@@ -218,7 +218,7 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0,
     photos = photo or []
     for n, (at, (name, focus, cap)) in enumerate(photos):
         until = photos[n + 1][0] - 1 if n + 1 < len(photos) else None
-        els.append(E(P(T.photo_panel, name, focus, 600, 720, cap), 1100, 110, at=at, until=until, anim="fade", anchor="tl"))
+        els.append(E(P(T.photo_panel, name, focus, 580, 680, cap), 1110, 110, at=at, until=until, anim="fade", anchor="tl"))
     if decade_meter and k is not None and k < 10:
         els.append(E(P(T.meter, k, GRADES[:k]), 1910, 560, anim="fade", anchor="r"))
     if extra:
@@ -300,7 +300,7 @@ def cards_scene(lines, cards, label, src, k=None, hold=0.0, photo=None):
                      until=None, anim="rise", anchor="tl", sfx=None))
     if photo:
         name, focus, cap = photo
-        els.append(E(P(T.photo_panel, name, focus, 600, 720, cap), 1100, 110, anim="fade", anchor="tl"))
+        els.append(E(P(T.photo_panel, name, focus, 580, 680, cap), 1110, 110, anim="fade", anchor="tl"))
     return S(lines, P(T.ground, k if k is not None else -1, 55 + len(lines), -1 if k is None else k), move="still",
              els=els, hold=hold, label=label, src=src)
 
