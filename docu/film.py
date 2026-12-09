@@ -37,15 +37,15 @@ LEAD, TAIL = 0.12, 0.32      # 文の前後の間
 FADE = 0.5                   # シーン間のクロスフェード
 VOICE = {"rate": "+0%", "pitch": "-4Hz"}  # 落ち着いた低めの語り
 # 24本目からの編集（参考チャンネルの分析 script/analytics/reference_deep_2026-12-08.md）。回のファイルで style() を呼ぶ
-STYLE = {"sub": "box", "label": False, "accent": None}
+STYLE = {"sub": "box", "label": False, "accent": None, "vignette": 0.75}
 
 
-def style(rate=None, sub=None, label=None, accent=None):
+def style(rate=None, sub=None, label=None, accent=None, vignette=None):
     """回ごとの編集の型。rate は声の速さ ("+10%")、sub="line" で1行字幕（左下）、label=True で左上のラベルと右上の出典。
     回のファイルの頭で呼ぶ（点検の道具も回のファイルを読み込むので、同じ声で調べられる）"""
     if rate:
         VOICE["rate"] = rate
-    for k, v in (("sub", sub), ("label", label), ("accent", accent)):
+    for k, v in (("sub", sub), ("label", label), ("accent", accent), ("vignette", vignette)):
         if v is not None:
             STYLE[k] = v
 
@@ -226,7 +226,7 @@ class SceneRenderer:
 
     def frame(self, t, no):
         im = self._background(t)
-        im.alpha_composite(look.vignette())
+        im.alpha_composite(look.vignette(STYLE["vignette"]))
         for e, sp, (t0, t1) in zip(self.sc["els"], self.sprites, self.times):
             if not t0 <= t < t1:
                 continue
