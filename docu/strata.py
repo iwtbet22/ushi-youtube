@@ -116,7 +116,7 @@ def big(s, color=(255, 255, 255), size=150, sub=None, subcolor=(220, 220, 220)):
     h = round(size * 1.35) + (round(size * 0.5) if sub else 0)
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(sh).text((30 + 4, 6), s, font=fo, fill=(0, 0, 0, 200))
+    ImageDraw.Draw(sh).text(((w - tw(s, fo)) / 2 + 4, 6), s, font=fo, fill=(0, 0, 0, 200))  # 影は字と同じ位置に
     im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(8)))
     d = ImageDraw.Draw(im)
     d.text(((w - tw(s, fo)) / 2, 0), s, font=fo, fill=color)
@@ -248,8 +248,8 @@ def steps(points, w=1500, h=640, unit="万円", title=None, color=(232, 196, 110
     d = ImageDraw.Draw(im)
     top = 80 if title else 20
     if title:
-        fo = f(46)
-        d.text((w / 2 - tw(title, fo) / 2, 6), title, font=fo, fill=(240, 240, 240))
+        fo = f(60)
+        d.text((w / 2 - tw(title, fo) / 2, 0), title, font=fo, fill=(240, 240, 240))
     x0, x1, y0, y1 = 120, w - 100, h - 70, top + 40
     ys = [p[0] for p in points]
     vmax = vmax or max(p[1] for p in points) * 1.15
@@ -260,10 +260,10 @@ def steps(points, w=1500, h=640, unit="万円", title=None, color=(232, 196, 110
     d.line(pts, fill=color, width=8, joint="curve")
     for (a, b), (x, y) in zip(points, pts):
         d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=color)
-        d.text((x - 40, y0 + 12), str(a), font=f(36, False), fill=(220, 220, 220))
+        d.text((x - 40, y0 + 12), str(a), font=f(46, False), fill=(220, 220, 220))
         lab = (labels or {}).get(a, f"{b}{unit}")
-        lx = min(max(x - tw(lab, f(40)) / 2, 0), w - tw(lab, f(40)) - 4)  # 端で切れないように
-        d.text((lx, y - 64), lab, font=f(40), fill=(255, 255, 255))
+        lx = min(max(x - tw(lab, f(48)) / 2, 0), w - tw(lab, f(48)) - 4)  # 端で切れないように
+        d.text((lx, y - 72), lab, font=f(48), fill=(255, 255, 255))
     return im
 
 
@@ -271,19 +271,19 @@ def hbars(rows, w=1500, h=640, title=None, color=(232, 196, 110), vmax=None):
     """横棒（今のお金に直した球界最高など）。rows = [(名前, 値, 表示), ...]"""
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    top = 80 if title else 10
+    top = 96 if title else 10
     if title:
-        fo = f(46)
-        d.text((w / 2 - tw(title, fo) / 2, 6), title, font=fo, fill=(240, 240, 240))
+        fo = f(60)
+        d.text((w / 2 - tw(title, fo) / 2, 0), title, font=fo, fill=(240, 240, 240))
     n = len(rows)
     rh = (h - top) / n
     vmax = vmax or max(r[1] for r in rows) * 1.1
-    lw = 430
+    lw = 600
     for i, (name, v, disp) in enumerate(rows):
         y = top + i * rh
         c = color[i] if isinstance(color, list) else color
-        d.text((10, y + rh / 2 - 22), name, font=f(36, False), fill=(235, 235, 235))
-        bw = (w - lw - 260) * v / vmax
+        d.text((10, y + rh / 2 - 32), name, font=f(50, False), fill=(235, 235, 235))
+        bw = (w - lw - 440) * v / vmax
         d.rounded_rectangle((lw, y + rh * 0.2, lw + max(8, bw), y + rh * 0.8), radius=8, fill=tuple(c) + (255,))
-        d.text((lw + bw + 18, y + rh / 2 - 26), disp, font=f(44), fill=(255, 255, 255))
+        d.text((lw + bw + 18, y + rh / 2 - 36), disp, font=f(60), fill=(255, 255, 255))
     return im

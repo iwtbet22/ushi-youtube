@@ -189,8 +189,10 @@ def auto_cards(sent):
 SLOTS = [120, 400, 680]  # カードを積む高さ（左の列）
 
 
-def _vs(val):
-    """カードの数字の大きさ。短いほど大きく（写真の手前で止まる幅に）"""
+def _vs(val, wide=False):
+    """カードの数字の大きさ。短いほど大きく（写真の手前で止まる幅に）。写真のない場面は、もっと大きく真ん中に"""
+    if wide:
+        return 210 if len(val) <= 5 else (176 if len(val) <= 7 else 136)
     return 156 if len(val) <= 5 else (128 if len(val) <= 7 else 100)
 
 
@@ -222,27 +224,39 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0,
     lines = sentences(par)
     els = []
     active = []  # (要素, 出した文)
-    xs = 120
+    wide = not photo  # 写真のない段は、カードを大きく真ん中に
+    xs, anc = (910, "t") if wide else (120, "tl")
     for i, s in enumerate(lines):
         for ci, val, lab in auto_cards(s):
             if any(e["_val"] == val for e, _ in active):
                 continue  # 同じ数字のカードがもう出ている
             note = "※推定" if ("推定" in s or "報じられ" in s) and ("円" in val or "ドル" in val) else None
-            vs = _vs(val)
+            vs = _vs(val, wide)
             h = round(vs * 1.25) + (64 if lab else 0) + (46 if note else 0) + 30
             y = _place(active, i, h)
             e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (90, 90, 90), None, note,
-                    vs), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
+                    vs), xs, y, at=(i, ci), anim="rise", anchor=anc, sfx=None)
             e["_h"] = h
             e["_val"] = val
             els.append(e)
             active.append((e, i))
     tp = topic(par)
-    if tp and tp != "判定" and not any(isinstance(e["at"], tuple) and e["at"][0] == 0 for e in els if "_val" in e):
-        # カードのない書き出しの文では、いま何の話かを大きく出す（左上のラベルをやめたので）
-        els.append(E(P(T.big, tp, T.bright(T.COLORS[k], 1.6) if k is not None and k < 10 else (232, 196, 110), 100),
-                     560, 450, at=0, until=0, anim="rise"))
     photos = photo or []
+    centered = photos and not any("_val" in e for e in els)
+    first_card = min([e["at"][0] for e in els if "_val" in e] or [len(lines)])
+    first_photo = photos[0][0] if photos else len(lines)
+    if tp is None and k is not None and k < 10 and first_card > 0 and first_photo > 0:
+        # 写真もカードもない書き出し（「Nつ目の層」など）は、年代を大きく真ん中に
+        stop = min(first_card, first_photo)
+        els.append(E(P(T.big, T.DECADES[k], T.bright(T.COLORS[k], 1.6), 150), 910, 450, at=0,
+                     until=stop - 1 if stop < len(lines) else None, anim="rise"))
+    elif tp and tp != "判定" and not (centered and photos[0][0] == 0) and first_card > 0:
+        # カードのない書き出しの文では、いま何の話かを大きく出す（左上のラベルをやめたので）
+        # 写真のない段は、最初のカードが出るまで出しておく（画面が空かないように）
+        els.append(E(P(T.big, tp, T.bright(T.COLORS[k], 1.6) if k is not None and k < 10 else (232, 196, 110),
+                       150 if wide else 100),
+                     910 if wide else 560, 450, at=0, until=first_card - 1 if first_card < len(lines) else None,
+                     anim="rise"))
     for n, (at, (name, focus, cap)) in enumerate(photos):
         until = photos[n + 1][0] - 1 if n + 1 < len(photos) else None
         px = 1120 if any("_val" in e for e in els) else 570  # カードが出ない段は、写真を真ん中に
@@ -325,12 +339,13 @@ def cards_scene(lines, cards, label, src, k=None, hold=0.0, photo=None):
     """手で決めたカード（(文, 句, 値, 見出し)）を左に積む"""
     els = []
     active = []
+    wide = not photo
     for n, (i, ci, val, lab) in enumerate(cards):
-        vs = _vs(val)
+        vs = _vs(val, wide)
         h = round(vs * 1.25) + (64 if lab else 0) + 30
         y = _place(active, i, h)
-        e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (200, 160, 60), None, None, vs), 120, y,
-              at=(i, ci), until=None, anim="rise", anchor="tl", sfx=None)
+        e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (200, 160, 60), None, None, vs), 910 if wide else 120, y,
+              at=(i, ci), until=None, anim="rise", anchor="t" if wide else "tl", sfx=None)
         e["_h"] = h
         els.append(e)
         active.append((e, i))
@@ -377,7 +392,7 @@ def _build_section(sec, title, out):
                                             (2, 1, "10年で7億ドル", "2023年 ひとりの選手")],
                                    "90年のお金", "Wikipedia（大川博の著書）、各社の発表", hold=0.3))
             out.append(S(p[5:8], P(T.ground, 9, 5, 9), move="still", label="90年のお金", src="", els=[
-                E(P(T.big, "桁が、まるで違う", (255, 255, 255), 130), 960, 330, at=0, anim="slam", sfx="boom", until=0),
+                E(P(T.big, "桁が、まるで違う", (255, 255, 255), 150), 960, 430, at=0, anim="slam", sfx="boom", until=1),
                 E(P(T.big, "いつ変わった？", (232, 196, 110), 170), 960, 400, at=2, anim="slam", sfx="boom"),
             ]))
             out.append(S(p[8:], P(T.ground, 9, 6, 9), move="still", label="90年のお金", src="", hold=1.0, els=[
@@ -390,21 +405,24 @@ def _build_section(sec, title, out):
             p = sentences(sec["pars"][0])
             c = (200, 160, 60)
             out.append(S(p[:4], P(T.ground, -1, 11, -1), move="still", label="判定のしかた", src="", els=[
-                E(P(T.chip, "1つ目　給料（今のお金で）", c, 76), 160, 230, at=1, anim="rise", anchor="tl"),
-                E(P(T.chip, "2つ目　お金の事件", c, 76), 160, 400, at=2, anim="rise", anchor="tl"),
-                E(P(T.chip, "3つ目　球団の財布", c, 76), 160, 570, at=3, anim="rise", anchor="tl"),
+                E(P(T.big, "調べるのは3つ", (232, 196, 110), 150), 960, 430, at=0, until=0, anim="rise"),
+                E(P(T.chip, "1つ目　給料（今のお金で）", c, 100), 360, 170, at=1, anim="rise", anchor="tl"),
+                E(P(T.chip, "2つ目　お金の事件", c, 100), 360, 390, at=2, anim="rise", anchor="tl"),
+                E(P(T.chip, "3つ目　球団の財布", c, 100), 360, 610, at=3, anim="rise", anchor="tl"),
             ]))
             out.append(S(p[4:7], P(T.ground, -1, 12, -1), move="still", label="判定のしかた", src="判定は球界金融道の見方", els=[
-                E(P(T.stamp, "S", 230), 420, 420, at=(1, 0), anim="slam", sfx="boom"),
+                E(P(T.big, "10年ごとに判定", (232, 196, 110), 150), 960, 430, at=0, until=0, anim="rise"),
+                E(P(T.stamp, "S", 230), 330, 420, at=(1, 0), anim="slam", sfx="boom"),
                 E(P(T.stamp, "A", 230), 960, 420, at=(1, 2), anim="slam", sfx="boom"),
-                E(P(T.stamp, "B", 230), 1500, 420, at=(1, 4), anim="slam", sfx="boom"),
-                E(P(T.big, "仕組みが変わった", (255, 255, 255), 62), 420, 640, at=(1, 0), anim="fade"),
-                E(P(T.big, "大きく動いた", (255, 255, 255), 62), 960, 640, at=(1, 2), anim="fade"),
-                E(P(T.big, "仕組みは同じ", (255, 255, 255), 62), 1500, 640, at=(1, 4), anim="fade"),
+                E(P(T.stamp, "B", 230), 1590, 420, at=(1, 4), anim="slam", sfx="boom"),
+                E(P(T.big, "仕組みが変わった", (255, 255, 255), 68), 330, 640, at=(1, 0), anim="fade"),
+                E(P(T.big, "大きく動いた", (255, 255, 255), 68), 960, 640, at=(1, 2), anim="fade"),
+                E(P(T.big, "仕組みは同じ", (255, 255, 255), 68), 1590, 640, at=(1, 4), anim="fade"),
             ]))
             out.append(cards_scene(p[7:], [(1, 0, "1955年から", "物価で直す"), (3, 0, "それより前", "初任給の何か月分で"),
                                            (4, 0, "多くは推定", "年俸の額")],
                                    "判定のしかた", "内閣府 長期経済統計、朝日新聞社『値段史年表』"))
+            out[-1]["els"].append(E(P(T.big, "昔のお金を、今のお金に", (232, 196, 110), 130), 910, 430, at=0, until=0, anim="rise"))
             return
         if title.startswith("中間の確認"):
             p = sentences(sec["pars"][0])
@@ -413,9 +431,9 @@ def _build_section(sec, title, out):
                          src="内閣府 長期経済統計／球界金融道の計算", els=[
                              E(P(T.hbars, [("長嶋 契約金（1957）", 1.12, "約1億1200万円"), ("金田（1961）", 1.01, "約1億100万円"),
                                            ("長嶋（1970）", 1.56, "約1億5600万円"), ("王（1980）", 1.18, "約1億1800万円")],
-                                 1500, 560, "球界最高を 2023年の物価で", [T.COLORS[2], T.COLORS[3], T.COLORS[4], T.COLORS[4]], 2.0),
-                               960, 470, at=0, anim="fade"),
-                             E(P(T.big, "約20年、1億円台で止まっていた", (232, 196, 110), 70), 960, 820, at=1, anim="slam", sfx="boom"),
+                                 1760, 660, "球界最高を 2023年の物価で", [T.COLORS[2], T.COLORS[3], T.COLORS[4], T.COLORS[4]], 1.6),
+                               940, 390, at=0, anim="fade"),
+                             E(P(T.big, "約20年、1億円台で止まっていた", (232, 196, 110), 86), 960, 790, at=1, anim="slam", sfx="boom"),
                          ]))
             return
         if title.startswith("答え"):
@@ -483,7 +501,8 @@ def answer_scenes(sec):
         els.append(E(P(T.card, b, "1950年代", T.COLORS[2], 690, None, 66), 440, y, at=(4 + n, 1), anim="rise", anchor="tl"))
         els.append(E(P(T.card, c, "2000年代", T.COLORS[7], 690, None, 66), 1160, y, at=(4 + n, 2), anim="rise", anchor="tl"))
     out.append(S(p1[3:7], P(T.ground, 9, 90, 9), move="still", label="答え｜比べる", src="判定は球界金融道の見方", els=[
-        E(e["fn"], e["x"], e["y"], at=(e["at"][0] - 3, e["at"][1]), anim="rise", anchor="tl") for e in els]))
+        E(e["fn"], e["x"], e["y"], at=(e["at"][0] - 3, e["at"][1]), anim="rise", anchor="tl") for e in els] + [
+        E(P(T.big, "1950年代 と 2000年代", (232, 196, 110), 130), 960, 430, at=0, until=0, anim="rise")]))
     out.append(S(p1[7:], P(T.ground, 2, 91, 9), move="still", label="答え", src="判定は球界金融道の見方", hold=1.2, els=[
         E(P(T.big, "今も続いているのは？", (255, 255, 255), 90), 960, 300, at=0, anim="rise", until=1),
         E(P(T.big, "12球団の形 ＝ 1958年", (232, 196, 110), 80), 960, 450, at=1, anim="rise", until=1),
@@ -494,22 +513,25 @@ def answer_scenes(sec):
     out.append(cards_scene(p2, [(1, 1, "1954年の通達", "親会社が赤字を埋める仕組み"), (2, 1, "1953年のテレビ中継", "地上波に頼るお金の流れ"),
                                 (3, 1, "1957年の1800万円", "契約金の競争")],
                            "答え｜理由", "国税庁、東京ドーム、報道", k=2, hold=0.5))
+    out[-1]["els"].append(E(P(T.big, "1950年代に作られたものの「終わり」", T.bright(T.COLORS[2], 1.6), 96), 960, 430,
+                            at=0, until=0, anim="rise"))
     p3 = pars[3]  # 最後に、ひとつだけ（通達）
     out.append(S(p3, P(T.ground, 2, 92, 9), move="still", label="最後に", src="国税庁 直法1-147（1954年8月10日）", hold=1.5, els=[
+        E(P(T.big, "最後に、ひとつだけ", (255, 255, 255), 130), 960, 430, at=0, until=0, anim="rise"),
         E(P(T.card, "職業野球団に対して支出した広告宣伝費等の取扱について", "1954年8月10日　国税庁の通達（今も国税庁のページに）",
-            T.COLORS[2], None, "親会社の例：映画、新聞、地方鉄道", 48), 960, 400, at=1, anim="rise"),
+            T.COLORS[2], None, "親会社の例：映画、新聞、地方鉄道", 60), 960, 400, at=1, anim="rise"),
         E(P(T.big, "70年、1枚の紙の上に", (232, 196, 110), 90), 960, 720, at=2, anim="slam", sfx="boom"),
     ]))
     p4 = pars[4]  # コメント
     out.append(S(p4, P(T.ground, 9, 93, 9), move="still", label="あなたの判定", src="", hold=1.0, els=[
-        E(P(T.big, "どの10年に S をつけますか？", (255, 255, 255), 90), 960, 420, anim="rise"),
-        E(P(T.chip, "コメントで教えてください", (214, 52, 46), 50), 960, 600, anim="rise", delay=0.6),
+        E(P(T.big, "どの10年に S をつけますか？", (255, 255, 255), 120), 960, 400, anim="rise"),
+        E(P(T.chip, "コメントで教えてください", (214, 52, 46), 76), 960, 620, anim="rise", delay=0.6),
     ]))
     p5 = pars[5]  # 次回予告：一番上の空いた層に日付
     gr = [(GRADES[i], NOTE_GRADE[i]) for i in range(10)]
     out.append(S(p5, P(T.ground, 9, 94, 9), move="still", label="次回", src="", hold=1.5, els=[
         E(P(T.column, gr, 10, 9, 1100, 700, None), 660, 495, anim="fade"),
-        E(P(T.card, "12月31日 夜6時", "2026年の契約更改 事件簿", T.COLORS[9], None, None, 70), 1570, 200, at=1, anim="slam",
+        E(P(T.card, "12月31日 夜6時", "2026年の契約更改 事件簿", T.COLORS[9], None, None, 76), 1530, 200, at=1, anim="slam",
           sfx="boom", anchor="t"),
     ]))
     return out
