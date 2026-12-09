@@ -19,7 +19,7 @@ import look as L
 import strata as T
 from film import E, S
 
-film.style(rate="+10%", sub="line", label=True)  # 声を約10%速く（research.md の見た目の項）
+# 12/9 ユーザー指示で、字幕・声の速さとも従来の決まりに戻した（research.md の依頼と直し）
 
 ROOT = Path(__file__).resolve().parent.parent
 TXT = (ROOT / "script" / "ep24_narration.txt").read_text(encoding="utf-8")
@@ -475,6 +475,7 @@ def answer_scenes(sec):
 
 
 SPEECH_FIX = {
+    "初任給の何か月分か": "初任給の、なんかげつぶんか",
     "哲治": "てつはる",          # 川上哲治。合成側はテツジ（ep23 と同じ）
     "正一": "まさいち",          # 金田正一。合成側はショウイチ（ep23 と同じ）
     "平沼定晴": "平沼さだはる",  # 合成側はジョウハレ（check_yomi）
