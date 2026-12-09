@@ -73,12 +73,12 @@ def ground(d=0, seed=0, upto=None, scale=1.12):
 # ---- カード -----------------------------------------------------------------
 def card(value, label=None, color=(60, 60, 60), w=None, note=None, vsize=84):
     """平たい白いカード。label（小さい灰色）と value（大きい黒）。左に層の色の帯"""
-    fv, fl, fn = f(vsize), f(34, False), f(26, False)
+    fv, fl, fn = f(vsize), f(42, False), f(32, False)
     vw = tw(value, fv)
     lw = tw(label, fl) if label else 0
     nw = tw(note, fn) if note else 0
     cw = w or round(max(vw, lw, nw) + 96)
-    ch = round(vsize * 1.25) + (52 if label else 0) + (40 if note else 0) + 30
+    ch = round(vsize * 1.25) + (60 if label else 0) + (46 if note else 0) + 30
     im = Image.new("RGBA", (cw + 12, ch + 12), (0, 0, 0, 0))
     sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
     ImageDraw.Draw(sh).rounded_rectangle((8, 10, cw + 4, ch + 6), radius=16, fill=(0, 0, 0, 120))
@@ -89,7 +89,7 @@ def card(value, label=None, color=(60, 60, 60), w=None, note=None, vsize=84):
     y = 18
     if label:
         d.text((44, y), label, font=fl, fill=MUTED)
-        y += 52
+        y += 60
     d.text((44, y - 6), value, font=fv, fill=INK)
     y += round(vsize * 1.25)
     if note:

@@ -186,7 +186,12 @@ def auto_cards(sent):
     return out[:3]
 
 
-SLOTS = [160, 390, 620]  # カードを積む高さ（左の列）
+SLOTS = [110, 370, 630]  # カードを積む高さ（左の列）
+
+
+def _vs(val):
+    """カードの数字の大きさ。短いほど大きく（写真の手前で止まる幅に）"""
+    return 124 if len(val) <= 5 else (104 if len(val) <= 7 else 86)
 
 
 def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0, extra=None):
@@ -206,14 +211,14 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0,
             y = SLOTS[len(active)]
             note = "※推定" if ("推定" in s or "報じられ" in s) and ("円" in val or "ドル" in val) else None
             e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (90, 90, 90), None, note,
-                    84 if len(val) <= 12 else 64), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
+                    _vs(val)), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
             e["_val"] = val
             els.append(e)
             active.append((e, i))
     photos = photo or []
     for n, (at, (name, focus, cap)) in enumerate(photos):
         until = photos[n + 1][0] - 1 if n + 1 < len(photos) else None
-        els.append(E(P(T.photo_panel, name, focus, 540, 640, cap), 1130, 150, at=at, until=until, anim="fade", anchor="tl"))
+        els.append(E(P(T.photo_panel, name, focus, 600, 720, cap), 1100, 110, at=at, until=until, anim="fade", anchor="tl"))
     if decade_meter and k is not None and k < 10:
         els.append(E(P(T.meter, k, GRADES[:k]), 1910, 560, anim="fade", anchor="r"))
     if extra:
@@ -291,11 +296,11 @@ def cards_scene(lines, cards, label, src, k=None, hold=0.0, photo=None):
     els = []
     for n, (i, ci, val, lab) in enumerate(cards):
         els.append(E(P(T.card, val, lab, T.COLORS[k] if k is not None else (200, 160, 60), None, None,
-                       84 if len(val) <= 12 else 64), 120, SLOTS[n % 3], at=(i, ci),
+                       _vs(val)), 120, SLOTS[n % 3], at=(i, ci),
                      until=None, anim="rise", anchor="tl", sfx=None))
     if photo:
         name, focus, cap = photo
-        els.append(E(P(T.photo_panel, name, focus, 540, 640, cap), 1130, 150, anim="fade", anchor="tl"))
+        els.append(E(P(T.photo_panel, name, focus, 600, 720, cap), 1100, 110, anim="fade", anchor="tl"))
     return S(lines, P(T.ground, k if k is not None else -1, 55 + len(lines), -1 if k is None else k), move="still",
              els=els, hold=hold, label=label, src=src)
 

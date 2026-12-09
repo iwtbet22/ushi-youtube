@@ -23,7 +23,8 @@ from ep06 import check_unique
 from film import E, S
 import film
 
-film.style(vignette=0.22)  # 白い紙なので、四すみを暗くしすぎない
+film.style(rate="+8%", vignette=0.22)  # 白い紙なので、四すみを暗くしすぎない
+film.TAIL = 0.24  # 公開した版（12/9）はこの声で書き出した。ユーザーの判断で書き出し直しはしない（research.md）
 
 ROOT = Path(__file__).resolve().parent.parent
 TXT = (ROOT / "script" / "ep25_narration.txt").read_text(encoding="utf-8")
