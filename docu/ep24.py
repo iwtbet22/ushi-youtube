@@ -186,12 +186,12 @@ def auto_cards(sent):
     return out[:3]
 
 
-SLOTS = [110, 370, 630]  # カードを積む高さ（左の列）
+SLOTS = [100, 345, 590]  # カードを積む高さ（左の列）
 
 
 def _vs(val):
     """カードの数字の大きさ。短いほど大きく（写真の手前で止まる幅に）"""
-    return 124 if len(val) <= 5 else (104 if len(val) <= 7 else 86)
+    return 112 if len(val) <= 5 else (96 if len(val) <= 7 else 80)
 
 
 def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0, extra=None):
@@ -215,6 +215,11 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0,
             e["_val"] = val
             els.append(e)
             active.append((e, i))
+    tp = topic(par)
+    if tp and tp != "判定" and not any(isinstance(e["at"], tuple) and e["at"][0] == 0 for e in els if "_val" in e):
+        # カードのない書き出しの文では、いま何の話かを大きく出す（左上のラベルをやめたので）
+        els.append(E(P(T.big, tp, T.bright(T.COLORS[k], 1.6) if k is not None and k < 10 else (232, 196, 110), 100),
+                     560, 450, at=0, until=0, anim="rise"))
     photos = photo or []
     for n, (at, (name, focus, cap)) in enumerate(photos):
         until = photos[n + 1][0] - 1 if n + 1 < len(photos) else None
@@ -277,7 +282,7 @@ def verdict_scene(par, k):
     rows = VERDICT[k]
     g = GRADES[k]
     els = [
-        E(P(T.verdict, k, rows, g, REASON[k], 3), 100, 170, at=0, anim="rise", anchor="tl", sfx="whoosh"),
+        E(P(T.verdict, k, rows, g, REASON[k], 3), 90, 120, at=0, anim="rise", anchor="tl", sfx="whoosh"),
         E(P(T.stamp, g, 280), 1560, 700, at=(0, 1) if len(lines[0]) > 12 else 0, delay=0.1, anim="slam", sfx="boom"),
         E(P(T.meter, k, GRADES[:k + 1]), 1910, 560, at=(0, 1), anim="fade", anchor="r"),
     ]
@@ -354,17 +359,17 @@ def _build_section(sec, title, out):
             p = sentences(sec["pars"][0])
             c = (200, 160, 60)
             out.append(S(p[:4], P(T.ground, -1, 11, -1), move="still", label="判定のしかた", src="", els=[
-                E(P(T.chip, "1つ目　給料（今のお金で）", c, 52), 160, 230, at=1, anim="rise", anchor="tl"),
-                E(P(T.chip, "2つ目　お金の事件", c, 52), 160, 400, at=2, anim="rise", anchor="tl"),
-                E(P(T.chip, "3つ目　球団の財布", c, 52), 160, 570, at=3, anim="rise", anchor="tl"),
+                E(P(T.chip, "1つ目　給料（今のお金で）", c, 76), 160, 230, at=1, anim="rise", anchor="tl"),
+                E(P(T.chip, "2つ目　お金の事件", c, 76), 160, 400, at=2, anim="rise", anchor="tl"),
+                E(P(T.chip, "3つ目　球団の財布", c, 76), 160, 570, at=3, anim="rise", anchor="tl"),
             ]))
             out.append(S(p[4:7], P(T.ground, -1, 12, -1), move="still", label="判定のしかた", src="判定は球界金融道の見方", els=[
                 E(P(T.stamp, "S", 230), 420, 420, at=(1, 0), anim="slam", sfx="boom"),
                 E(P(T.stamp, "A", 230), 960, 420, at=(1, 2), anim="slam", sfx="boom"),
                 E(P(T.stamp, "B", 230), 1500, 420, at=(1, 4), anim="slam", sfx="boom"),
-                E(P(T.big, "仕組みが変わった", (255, 255, 255), 44), 420, 640, at=(1, 0), anim="fade"),
-                E(P(T.big, "大きく動いた", (255, 255, 255), 44), 960, 640, at=(1, 2), anim="fade"),
-                E(P(T.big, "仕組みは同じ", (255, 255, 255), 44), 1500, 640, at=(1, 4), anim="fade"),
+                E(P(T.big, "仕組みが変わった", (255, 255, 255), 62), 420, 640, at=(1, 0), anim="fade"),
+                E(P(T.big, "大きく動いた", (255, 255, 255), 62), 960, 640, at=(1, 2), anim="fade"),
+                E(P(T.big, "仕組みは同じ", (255, 255, 255), 62), 1500, 640, at=(1, 4), anim="fade"),
             ]))
             out.append(cards_scene(p[7:], [(1, 0, "1955年から", "物価で直す"), (3, 0, "それより前", "初任給の何か月分で"),
                                            (4, 0, "多くは推定", "年俸の額")],

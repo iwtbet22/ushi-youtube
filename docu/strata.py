@@ -160,25 +160,25 @@ def door(k, title):
 def verdict(k, rows, grade, reason=None, upto=3):
     """判定のカード。rows = [(物差し, ひとこと), ...]（3つ）。upto 行まで見せる。grade は S/A/B/保留"""
     c = COLORS[k]
-    cw, rh = 1360, 128
-    ch = 150 + rh * 3 + (90 if reason else 0)
+    cw, rh = 1400, 150
+    ch = 150 + rh * 3 + (96 if reason else 0)
     im = Image.new("RGBA", (cw + 260, ch + 20), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, cw, ch), radius=22, fill=PAPERW + (255,))
     d.rounded_rectangle((0, 0, cw, 110), radius=22, fill=c + (255,))
     d.rectangle((0, 70, cw, 110), fill=c + (255,))
-    ft = f(54)
-    d.text((40, 22), f"{DECADES[k]}の判定", font=ft, fill=(255, 255, 255))
+    ft = f(62)
+    d.text((40, 16), f"{DECADES[k]}の判定", font=ft, fill=(255, 255, 255))
     labels = ["給料（今のお金）", "お金の事件", "球団の財布"]
     for i, (lab, txt) in enumerate(rows[:3]):
         y = 140 + i * rh
         d.line((40, y + rh - 8, cw - 40, y + rh - 8), fill=(220, 216, 206), width=2)
         if i >= upto:
             continue
-        d.text((44, y + 12), labels[i] if lab is None else lab, font=f(30, False), fill=MUTED)
-        d.text((44, y + 50), txt, font=f(50), fill=INK)
+        d.text((44, y + 10), labels[i] if lab is None else lab, font=f(36, False), fill=MUTED)
+        d.text((44, y + 54), txt, font=f(62), fill=INK)
     if reason and upto >= 3:
-        d.text((44, 140 + rh * 3 + 14), reason, font=f(38, False), fill=(70, 70, 70))
+        d.text((44, 140 + rh * 3 + 16), reason, font=f(44, False), fill=(70, 70, 70))
     return im
 
 
