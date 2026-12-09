@@ -578,8 +578,7 @@ def build():
     end = pe[1]
     out.append(S(end, BG(), move="in", els=[
         INKT("来年のシーズンのあと 答え合わせ", 90, 0, INK, y=380, until=0),
-        E(P(pill, "チャンネル登録", ACC, (255, 255, 255), 60), 960, 420, at=1, until=1, anim="slam", sfx="boom"),
-        E(P(big, "次回 12月31日 夜6時", "2026年の契約更改 事件簿", 1400, 420), 960, 400, at=2, anim="zoom", sfx="boom"),
+        E(P(pill, "チャンネル登録", ACC, (255, 255, 255), 60), 960, 420, at=1, anim="slam", sfx="boom"),
     ], hold=1.2))
     return out
 

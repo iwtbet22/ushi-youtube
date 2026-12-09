@@ -204,14 +204,18 @@ def build_par(par, k, label, scene_src, decade_meter=True, photo=None, hold=1.0,
         for ci, val, lab in auto_cards(s):
             if any(e["_val"] == val for e, _ in active):
                 continue  # 同じ数字のカードがもう出ている
-            if len(active) >= len(SLOTS):
+            note = "※推定" if ("推定" in s or "報じられ" in s) and ("円" in val or "ドル" in val) else None
+            vs = _vs(val)
+            h = round(vs * 1.25) + (60 if lab else 0) + (46 if note else 0) + 30
+            y = SLOTS[0] if not active else active[-1][0]["y"] + active[-1][0]["_h"] + 20
+            if len(active) >= len(SLOTS) or y + h > 850:  # 積み切れないときは前のカードを消して上から
                 for e, _ in active:
                     e["until"] = max(e["at"][0] if isinstance(e["at"], tuple) else e["at"], i - 1)
                 active = []
-            y = SLOTS[len(active)]
-            note = "※推定" if ("推定" in s or "報じられ" in s) and ("円" in val or "ドル" in val) else None
+                y = SLOTS[0]
             e = E(P(T.card, val, lab, T.COLORS[k] if k is not None else (90, 90, 90), None, note,
-                    _vs(val)), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
+                    vs), xs, y, at=(i, ci), anim="rise", anchor="tl", sfx=None)
+            e["_h"] = h
             e["_val"] = val
             els.append(e)
             active.append((e, i))
@@ -446,13 +450,13 @@ def answer_scenes(sec):
     ]))
     rows = [("給料", "契約金が7年で36倍", "最高6億5000万円"),
             ("お金の事件", "テレビと1枚の通達", "合併とストライキ"),
-            ("球団の持ち主", "映画会社、12球団の形", "IT の会社、200億円")]
+            ("球団の持ち主", "映画会社・12球団", "IT の会社・200億円")]
     els = []
     for n, (a, b, c) in enumerate(rows):
         y = 150 + n * 230
         els.append(E(P(T.chip, a, (90, 90, 96), 50), 80, y + 40, at=(4 + n, 0), anim="rise", anchor="tl"))
-        els.append(E(P(T.card, b, "1950年代", T.COLORS[2], 660, None, 66), 450, y, at=(4 + n, 1), anim="rise", anchor="tl"))
-        els.append(E(P(T.card, c, "2000年代", T.COLORS[7], 660, None, 66), 1150, y, at=(4 + n, 2), anim="rise", anchor="tl"))
+        els.append(E(P(T.card, b, "1950年代", T.COLORS[2], 690, None, 66), 440, y, at=(4 + n, 1), anim="rise", anchor="tl"))
+        els.append(E(P(T.card, c, "2000年代", T.COLORS[7], 690, None, 66), 1160, y, at=(4 + n, 2), anim="rise", anchor="tl"))
     out.append(S(p1[3:7], P(T.ground, 9, 90, 9), move="still", label="答え｜比べる", src="判定は球界金融道の見方", els=[
         E(e["fn"], e["x"], e["y"], at=(e["at"][0] - 3, e["at"][1]), anim="rise", anchor="tl") for e in els]))
     out.append(S(p1[7:], P(T.ground, 2, 91, 9), move="still", label="答え", src="判定は球界金融道の見方", hold=1.2, els=[
