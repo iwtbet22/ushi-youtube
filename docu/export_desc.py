@@ -105,6 +105,25 @@ def credit_lines(mod):
     return [f"・{a}（{lic}{'、' + str(len(ns)) + '枚' if len(ns) > 1 else ''}）" for (a, lic), ns in sorted(by.items())]
 
 
+def links_block(ep):
+    """概要欄の「▼あわせて見たい」(script/links.json)。冒頭の文のすぐ下に入れる (「もっと見る」の前に見えるように)"""
+    f = HERE.parent / "script" / "links.json"
+    if not f.exists():
+        return ""
+    cfg = json.loads(f.read_text())
+    rec = cfg.get("recommend", {}).get(ep)
+    if not rec:
+        return ""
+    out = ["▼あわせて見たい"]
+    for k in rec:
+        item = cfg["videos"].get(k) or cfg["playlists"].get(k)
+        url = item["url"] or "（URL）"
+        if not item["url"]:
+            print(f"[links] {ep}: {item['title']} の URL がまだない", file=sys.stderr)
+        out.append(f"・{item['title']} {url}")
+    return "\n".join(out)
+
+
 def main():
     ep = sys.argv[1] if len(sys.argv) > 1 else "ep02"
     mod = importlib.import_module(ep)
@@ -112,6 +131,10 @@ def main():
     head = root / "script" / f"{ep}_description_head.txt"
     text = head.read_text().replace("{CHAPTERS}", "\n".join(chapters(mod))).replace(
         "{CREDITS}", "\n".join(credit_lines(mod)))
+    block = links_block(ep)
+    if block and "▼あわせて見たい" not in text:
+        first, _, rest = text.partition("\n\n")
+        text = first + "\n\n" + block + "\n\n" + rest
     (root / "script" / f"{ep}_description.txt").write_text(text)
     print(text)
 
