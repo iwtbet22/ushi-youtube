@@ -135,24 +135,24 @@ def sheet(w, h, r=26, head=None):
 
 
 # ---- 部品 ----------------------------------------------------------------------------------
-def big(top, bottom, col=None, w=1560, h=480, head=None):
+def big(top, bottom, col=None, w=1560, h=560, head=None):
     """数字のカード：上に説明（60px）、下に数字（最大 170px）"""
     im = sheet(w, h, head=head)
     d = ImageDraw.Draw(im)
     cx = (w - 14) / 2
-    d.text((cx, 130), top, font=fitf(d, top, 60, w - 140, True), fill=SUB, anchor="mm")
-    d.text((cx, 300), bottom, font=fitf(d, bottom, 170, w - 120), fill=col or INK, anchor="mm")
+    d.text((cx, 140), top, font=fitf(d, top, 66, w - 140, True), fill=SUB, anchor="mm")
+    d.text((cx, 350), bottom, font=fitf(d, bottom, 200, w - 120), fill=col or INK, anchor="mm")
     return im
 
 
-def BIG(top, bottom, col=None, head=None, y=420):
-    return BG((P(big, top, bottom, col, 1560, 480, head), 960, y, 1560, 480))
+def BIG(top, bottom, col=None, head=None, y=450):
+    return BG((P(big, top, bottom, col, 1560, 560, head), 960, y, 1560, 560))
 
 
 def lst(items, title=None, w=1640, size=68, head=NAVY):
     """箇条書きのカード。items = [(字, 色)]"""
     top = 70 if title else 30
-    h = top + 60 + len(items) * (size + 52)
+    h = top + 110 + len(items) * (size + 52)
     im = sheet(w, h, head=head)
     d = ImageDraw.Draw(im)
     y = 60
@@ -167,7 +167,7 @@ def lst(items, title=None, w=1640, size=68, head=NAVY):
     return im
 
 
-def LST(items, title=None, head=NAVY, y=420):
+def LST(items, title=None, head=NAVY, y=460):
     return BG((P(lst, items, title, 1640, 68, head), 960, y, 1640, 760))
 
 
@@ -208,7 +208,9 @@ def PIL_(rows, upto=None, hi=None, title=None, foot=None, col=YEL):
 def hbars(rows, upto=None, hi=None, title=None, w=1700, h=None):
     """横棒。rows = [(名前, 値, 値の字, 色)]"""
     n = len(rows)
-    rh = 118
+    few = n <= 3
+    rh = 150 if few else 118
+    fn, fv = (62, 66) if few else (52, 56)
     h = h or (150 if title else 70) + n * rh + 40
     im = sheet(w, h)
     d = ImageDraw.Draw(im)
@@ -218,26 +220,27 @@ def hbars(rows, upto=None, hi=None, title=None, w=1700, h=None):
         y += 100
     upto = n - 1 if upto is None else upto
     vmax = max(r[1] for r in rows)
-    lw = max(tw(d, r[0], F(52)) for r in rows) + 90
-    bx0, bx1 = lw, w - 420
+    lw = max(tw(d, r[0], F(fn)) for r in rows) + 90
+    vw = max(tw(d, r[2], F(fv)) for r in rows)
+    bx0, bx1 = lw, w - vw - 80
     for k, (name, v, vs, c) in enumerate(rows):
         cy = y + rh / 2
         on = k <= upto
-        d.text((lw - 30, cy), name, font=F(52), fill=(INK if on else (205, 205, 210)), anchor="rm")
+        d.text((lw - 30, cy), name, font=F(fn), fill=(INK if on else (205, 205, 210)), anchor="rm")
         if on:
             bl = max(10, (bx1 - bx0) * v / vmax)
             col = RED if hi is not None and k == hi else c
-            d.rounded_rectangle((bx0, cy - 34, bx0 + bl, cy + 34), radius=10, fill=col)
-            d.text((bx0 + bl + 24, cy), vs, font=F(56), fill=RED if hi == k else INK, anchor="lm")
+            d.rounded_rectangle((bx0, cy - (44 if few else 34), bx0 + bl, cy + (44 if few else 34)), radius=10, fill=col)
+            d.text((bx0 + bl + 24, cy), vs, font=F(fv), fill=RED if hi == k else INK, anchor="lm")
         y += rh
     return im
 
 
-def HB(rows, upto=None, hi=None, title=None, y=420):
+def HB(rows, upto=None, hi=None, title=None, y=460):
     return BG((P(hbars, rows, upto, hi, title), 960, y, 1700, 780))
 
 
-def ledger(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle="カブスの帳簿", w=1780, h=780, note=None):
+def ledger(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle="カブスの帳簿", w=1780, h=880, note=None):
     """左右2列の帳簿。left/right = [(項目, 額, 色)]"""
     im = sheet(w, h)
     d = ImageDraw.Draw(im)
@@ -250,22 +253,23 @@ def ledger(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle
         d.text((x0 + cw / 2, 74), title, font=F(58), fill=(30, 30, 30) if hc == YEL else (255, 255, 255), anchor="mm")
         y = 190
         for s, amt, c in rows:
-            d.text((x0 + 30, y), s, font=fitf(d, s, 50, cw * 0.55, True), fill=INK, anchor="lm")
+            # 2段：上に項目、下に額（右寄せ・大きく）
+            d.text((x0 + 36, y), s, font=fitf(d, s, 54, cw - 80, True), fill=SUB, anchor="lm")
             if amt:
-                d.text((x0 + cw - 30, y), amt, font=fitf(d, amt, 56, cw * 0.45), fill=c or INK, anchor="rm")
-            d.line((x0 + 20, y + 52, x0 + cw - 20, y + 52), fill=(214, 224, 238), width=2)
-            y += 108
+                d.text((x0 + cw - 36, y + 74), amt, font=fitf(d, amt, 72, cw - 80), fill=c or INK, anchor="rm")
+            d.line((x0 + 20, y + 124, x0 + cw - 20, y + 124), fill=(214, 224, 238), width=2)
+            y += 162
         if foot:
             d.line((x0 + 20, h - 150, x0 + cw - 20, h - 150), fill=INK, width=4)
             d.text((x0 + 30, h - 92), foot[0], font=FB(52), fill=INK, anchor="lm")
-            d.text((x0 + cw - 30, h - 92), foot[1], font=F(66), fill=foot[2] if len(foot) > 2 else RED, anchor="rm")
+            d.text((x0 + cw - 30, h - 92), foot[1], font=fitf(d, foot[1], 72, cw * 0.62), fill=foot[2] if len(foot) > 2 else RED, anchor="rm")
     if left is not None and right is not None and ltitle and rtitle:
         d.line((w / 2 - 7, 40, w / 2 - 7, h - 60), fill=LINE, width=3)
     return im
 
 
 def LED(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle="カブスの帳簿"):
-    return BG((P(ledger, left, right, lfoot, rfoot, ltitle, rtitle), 960, 420, 1780, 780))
+    return BG((P(ledger, left, right, lfoot, rfoot, ltitle, rtitle), 960, 470, 1780, 880))
 
 
 def calc(lines, result=None, title="譲渡金の計算", w=1700):
@@ -314,16 +318,16 @@ def QUOTE(src, s):
     return BG((P(quote, src, s), 960, 420, 1640, 560))
 
 
-def table(header, rows, colw, hi=None, w=None, size=54):
+def table(header, rows, colw, hi=None, w=None, size=64):
     w = w or sum(colw) + 60
-    rh = 120
+    rh = 130
     h = 60 + rh * (len(rows) + 1) + 30
     im = sheet(w, h)
     d = ImageDraw.Draw(im)
     y = 40
     x = 30
     for k, s in enumerate(header):
-        d.text((x + colw[k] / 2, y + rh / 2), s, font=FB(44), fill=SUB, anchor="mm")
+        d.text((x + colw[k] / 2, y + rh / 2), s, font=FB(50), fill=SUB, anchor="mm")
         x += colw[k]
     y += rh
     for r, row in enumerate(rows):
@@ -341,7 +345,7 @@ def table(header, rows, colw, hi=None, w=None, size=54):
 
 def TAB(header, rows, colw, hi=None):
     w = sum(colw) + 60
-    return BG((P(table, header, rows, colw, hi), 960, 420, w, 780))
+    return BG((P(table, header, rows, colw, hi), 960, 460, w, 780))
 
 
 def two(lt, lb, rt, rb, w=1760, h=520):
@@ -374,7 +378,7 @@ YOSHIDA = [("2023", 15, "15本", "140試合"), ("2024", 10, "10本", "108試合"
 FEES = [("ダルビッシュ 2011", 5170, "約5170万ドル", (120, 124, 134)), ("田中 2013", 2000, "2000万ドル", (120, 124, 134)),
         ("大谷 2017", 2000, "2000万ドル", (120, 124, 134)), ("吉田 2022", 1537.5, "1537万5000ドル", (120, 124, 134)),
         ("佐藤 2026", 1987.5, "1987万5000ドル", YEL)]
-FA = [("中川圭太（オリックス）", "4年 10億円", INK), ("小島和哉（ロッテ）", "4年 10億円規模", INK), ("上林誠知（中日）", "3年 4億円前後", INK)]
+FA = [("中川（オリックス）", "4年 10億円", INK), ("小島（ロッテ）", "4年 10億円規模", INK), ("上林（中日）", "3年 4億円前後", INK)]
 
 # ---- 台本を読む --------------------------------------------------------------------------------
 def parse():
@@ -674,6 +678,8 @@ SPEECH_FIX = {
     "年ごとの": "ねんごとの",       # トシゴト
     "最初の年に": "最初のとしに",   # ネン
     "数日後": "すうじつご",         # スウニチゴ
+    "三冠王の抜けた穴": "さんかんおうの抜けた穴",
+    "一番低く": "いちばん低く",
 }
 
 
