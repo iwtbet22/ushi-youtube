@@ -240,7 +240,7 @@ def HB(rows, upto=None, hi=None, title=None, y=460):
     return BG((P(hbars, rows, upto, hi, title), 960, y, 1700, 780))
 
 
-def ledger(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle="カブスの帳簿", w=1780, h=880, note=None):
+def ledger(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle="カブスの帳簿", w=1780, h=840, note=None):
     """左右2列の帳簿。left/right = [(項目, 額, 色)]"""
     im = sheet(w, h)
     d = ImageDraw.Draw(im)
@@ -269,7 +269,7 @@ def ledger(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle
 
 
 def LED(left, right, lfoot=None, rfoot=None, ltitle="阪神の帳簿", rtitle="カブスの帳簿"):
-    return BG((P(ledger, left, right, lfoot, rfoot, ltitle, rtitle), 960, 470, 1780, 880))
+    return BG((P(ledger, left, right, lfoot, rfoot, ltitle, rtitle), 960, 450, 1780, 840))
 
 
 def calc(lines, result=None, title="譲渡金の計算", w=1700):
