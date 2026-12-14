@@ -20,13 +20,15 @@ BG, INK, SUB, ACC = (246, 242, 232), (28, 30, 36), (96, 100, 110), (176, 40, 36)
 
 # 公開済みの回の場面（qa の静止画）。(回, ファイル, 説明)
 VARIETY = [
-    ("ep11", "004_00.png", "2004年 球界再編"),
-    ("ep15", "003_00.png", "阪神は儲かってるのか"),
-    ("ep16", "003_00.png", "ソフトバンクは儲かってるのか"),
-    ("ep17", "004_00.png", "現役ドラフトは成功しているのか"),
-    ("ep18", "004_00.png", "戦力外のあと、引退のあと"),
-    ("ep19", "004_00.png", "巨人は、お金で強さを買えたのか"),
+    ("ep11", "015_01.png", "球界再編：球団が売られた年"),
+    ("ep15", "030_03.png", "阪神：決算から見る稼ぎ方"),
+    ("ep16", "034_01.png", "ソフトバンク：育成にかけるお金"),
+    ("ep17", "034_03.png", "現役ドラフト：移った選手のその後"),
+    ("ep18", "000_00.png", "戦力外：166人のその後"),
+    ("ep19", "021_02.png", "巨人：お金で強さを買えたか"),
 ]
+# 12月後半に公開する回（予約済み）。確認用動画の長さの k/7 の位置
+NEXT = [("21", 1, "球団の値段"), ("22", 3, "大谷翔平の契約"), ("27", 5, "佐藤輝明の191億円")]
 
 
 def f(size, bold=True):
@@ -75,7 +77,7 @@ for i, (head, col, rows) in enumerate((
 im.save(OUT / "03_roles.png")
 
 # 4 回ごとに作り分けている（公開済みの回）
-im, d = canvas("同じ型で量産しない。題材ごとに、切り口と図を作り分けています")
+im, d = canvas("毎回、題材ごとに違う問いを立てて答え合わせしています")
 gw, gh, top, cols = 560, 315, 190, 3
 gx = (W - cols * gw - (cols - 1) * 40) // 2
 for i, (ep, fn, cap) in enumerate(VARIETY):
@@ -85,6 +87,29 @@ for i, (ep, fn, cap) in enumerate(VARIETY):
     d.rectangle((x, y, x + gw, y + gh), outline=(180, 176, 168), width=2)
     d.text((x + gw / 2, y + gh + 46), cap, font=f(38), fill=INK, anchor="mm")
 im.save(OUT / "04_variety.png")
+
+# 4b 見た目も回ごとに（12月後半の回）
+import subprocess  # noqa: E402
+im, d = canvas("見た目も、12月から題材ごとに作り分けています")
+gw, gh = 560, 315
+gw, gh = 586, 330
+gx = (W - 3 * gw - 2 * 30) // 2
+for i, (ep, k, cap) in enumerate(NEXT):
+    src = ROOT / "output" / f"ep{ep}_preview.mp4"
+    dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                         "-of", "csv=p=0", str(src)]).decode())
+    tmp = OUT / f"_n{ep}.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(int(dur * k / 7)), "-i", str(src), "-frames:v", "1",
+                    str(tmp)], check=True)
+    pic = Image.open(tmp).convert("RGB").resize((gw, gh), Image.LANCZOS)
+    tmp.unlink()
+    x, y = gx + i * (gw + 30), 230
+    im.paste(pic, (x, y))
+    d.rectangle((x, y, x + gw, y + gh), outline=(180, 176, 168), width=2)
+    d.text((x + gw / 2, y + gh + 50), cap, font=f(44), fill=INK, anchor="mm")
+d.text((W / 2, 760), "これまでの回は、見た目が似ていました", font=f(56, False), fill=SUB, anchor="mm")
+d.text((W / 2, 880), "→ 題材ごとに、色と図の形を変えています", font=f(64), fill=INK, anchor="mm")
+im.save(OUT / "04b_next.png")
 
 # 5 出典と確かさ（巨人の回の実際の記録から）
 im, d = canvas("1本ごとに、出典と確かさを記録してから使います（巨人の回）")
