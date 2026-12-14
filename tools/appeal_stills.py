@@ -90,7 +90,7 @@ im.save(OUT / "04_variety.png")
 
 # 4b 見た目も回ごとに（12月後半の回）
 import subprocess  # noqa: E402
-im, d = canvas("見た目も、12月から題材ごとに作り分けています")
+im, d = canvas("これから公開する回は、見た目も題材ごとに変えます")
 gw, gh = 560, 315
 gw, gh = 586, 330
 gx = (W - 3 * gw - 2 * 30) // 2
@@ -108,7 +108,7 @@ for i, (ep, k, cap) in enumerate(NEXT):
     d.rectangle((x, y, x + gw, y + gh), outline=(180, 176, 168), width=2)
     d.text((x + gw / 2, y + gh + 50), cap, font=f(44), fill=INK, anchor="mm")
 d.text((W / 2, 760), "これまでの回は、見た目が似ていました", font=f(56, False), fill=SUB, anchor="mm")
-d.text((W / 2, 880), "→ 題材ごとに、色と図の形を変えています", font=f(64), fill=INK, anchor="mm")
+d.text((W / 2, 880), "→ これからは、題材ごとに色と図の形を変える", font=f(64), fill=INK, anchor="mm")
 im.save(OUT / "04b_next.png")
 
 # 5 出典と確かさ（巨人の回の実際の記録から）
