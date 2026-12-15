@@ -63,18 +63,7 @@ rows = why.read_text().strip().splitlines() if why.exists() else ["（output/app
 lines(d, [(s, ACC if i == len(rows) - 1 else INK) for i, s in enumerate(rows)], 300, 66, 135)
 im.save(OUT / "02_why.png")
 
-# 3 役割の分け方
-im, d = canvas("作り方（隠さずに）")
-cw = (W - 240) // 2
-for i, (head, col, rows) in enumerate((
-        ("私が決める・直す", ACC, ["何を取り上げるか", "どの切り口で見せるか", "どの数字を使い、どれを使わないか", "出来上がりを見て直す"]),
-        ("AIツールに手伝ってもらう", SUB, ["調べものの下調べ", "台本の下書き", "図や画面づくり", "ナレーション（合成音声）"]))):
-    x = 80 + i * (cw + 80)
-    d.rounded_rectangle((x, 200, x + cw, 960), radius=24, outline=col, width=6)
-    d.text((x + cw / 2, 280), head, font=f(64), fill=col, anchor="mm")
-    for k, s in enumerate(rows):
-        d.text((x + 60, 430 + k * 130), "・" + s, font=f(54, False), fill=INK, anchor="lm")
-im.save(OUT / "03_roles.png")
+
 
 # 4 回ごとに作り分けている（公開済みの回）
 im, d = canvas("毎回、題材ごとに違う問いを立てて答え合わせしています")
@@ -86,7 +75,7 @@ for i, (ep, fn, cap) in enumerate(VARIETY):
     im.paste(pic, (x, y))
     d.rectangle((x, y, x + gw, y + gh), outline=(180, 176, 168), width=2)
     d.text((x + gw / 2, y + gh + 46), cap, font=f(38), fill=INK, anchor="mm")
-im.save(OUT / "04_variety.png")
+im.save(OUT / "03_variety.png")
 
 # 4b 見た目も回ごとに（12月後半の回）
 import subprocess  # noqa: E402
@@ -109,10 +98,10 @@ for i, (ep, k, cap) in enumerate(NEXT):
     d.text((x + gw / 2, y + gh + 50), cap, font=f(44), fill=INK, anchor="mm")
 d.text((W / 2, 760), "これまでの回は、見た目が似ていました", font=f(56, False), fill=SUB, anchor="mm")
 d.text((W / 2, 880), "→ これからは、題材ごとに色と図の形を変える", font=f(64), fill=INK, anchor="mm")
-im.save(OUT / "04b_next.png")
+im.save(OUT / "05_next.png")
 
 # 5 出典と確かさ（巨人の回の実際の記録から）
-im, d = canvas("1本ごとに、出典と確かさを記録してから使います（巨人の回）")
+im, d = canvas("調べもの：数字ごとに出典と確かさを記録する（巨人の回）")
 rows = [("事実", "出典", "確かさ"),
         ("FAで獲った選手は12球団最多の31人", "ベースボールチャンネル", "○"),
         ("2026年の観客 286万2832人", "NPB 公式", "◎"),
@@ -129,28 +118,58 @@ for i, (a, b, c) in enumerate(rows):
     d.text((1060, y + 56), b, font=f(40, False) if i else fn, fill=col, anchor="lm")
     d.text((1820, y + 56), c, font=fn, fill=ACC if "使わない" in c else col, anchor="rm")
     y += 125
-d.text((100, H - 80), "◎ 公式の記録　○ 大手の報道で一致　1社だけ・出典不明の数字は使わない", font=f(36, False), fill=SUB)
-im.save(OUT / "05_research.png")
+d.text((100, H - 80), "◎ 公式の記録　○ 大手の報道で一致　× 出典を確かめられない数字は使わない", font=f(36, False), fill=SUB)
+im.save(OUT / "04a_research.png")
 
-# 6 残している記録（公開済みの回まで）
-eps = {q.name.split("_")[0] for pat in ("ep*_research.md", "ep*_factcheck.md") for q in (ROOT / "script").glob(pat)}
-n_research = len([e for e in eps if int(e[2:]) <= 19])
-n_yomi = sum(1 for _ in open(ROOT / "script" / "yomi.tsv")) - 1
-im, d = canvas("視聴者の指摘から手順を決め、記録をすべて残しています")
-items = [("読み間違いの指摘", "→ 人名・地名の読みを出典で確かめる手順に"),
-         (f"{n_yomi}語", "読みの確認表（出典つき）"),
-         (f"{n_research}本", "調べものと出典・確かさの記録"),
-         ("19本目から", "依頼と直しの記録（日付つき）")]
-for i, (num, cap) in enumerate(items):
-    y = 260 + i * 180
-    d.text((700, y + 60), num, font=f(72 if len(num) > 6 else 100), fill=ACC, anchor="rm")
-    d.text((760, y + 60), cap, font=f(54, False), fill=INK, anchor="lm")
-im.save(OUT / "06_records.png")
+
+
+# 4b 台本：直しの記録（巨人の回）
+im, d = canvas("台本：下書きを読んで、作り直させる（巨人の回）")
+d.rounded_rectangle((100, 200, W - 100, 560), 24, fill=(255, 255, 255), outline=(214, 208, 196), width=3)
+d.text((150, 250), "依頼と直しの記録　2026-11-28", font=f(44, False), fill=SUB)
+d.text((150, 340), "私：「セ・リーグ編の紹介と変わらない」", font=f(64), fill=INK)
+d.text((150, 450), "→ 切り口を「巨人は、お金で強さを買えたのか」に", font=f(56, False), fill=ACC)
+d.text((W / 2, 680), "最初の案：決算・親会社・東京ドーム（前の回と同じ話）", font=f(50, False), fill=SUB, anchor="mm")
+d.text((W / 2, 800), "↓", font=f(60), fill=SUB, anchor="mm")
+d.text((W / 2, 920), "作り直し：FAで獲った31人の答え合わせ", font=f(64), fill=INK, anchor="mm")
+im.save(OUT / "04b_script.png")
+
+# 4c 映像：全場面を静止画にして確かめる（巨人の回の実際の点検画像）
+im, d = canvas("映像：全部の場面を静止画にして確かめる")
+sh = Image.open(ROOT / "output" / "qa_ep19" / "sheet_03.jpg").convert("RGB")
+sh = sh.resize((1760, int(sh.height * 1760 / sh.width)), Image.LANCZOS)
+im.paste(sh, (80, 200))
+d.text((W / 2, 200 + sh.height + 70), "巨人の回の点検画像（121場面のうちの一部）", font=f(46, False), fill=SUB, anchor="mm")
+im.save(OUT / "04c_check.png")
+
+# 4d 読み：確認表（実際の yomi.tsv から）
+n_yomi = sum(1 for ln in open(ROOT / "script" / "yomi.tsv") if ln.strip() and not ln.startswith("#"))
+im, d = canvas(f"読み：人名・地名の読みを出典で確かめる（{n_yomi}語）")
+want = ["関内", "炭谷", "銀仁朗", "小笠原", "金子鋭"]
+rows = {}
+for ln in open(ROOT / "script" / "yomi.tsv"):
+    c = ln.rstrip("\n").split("\t")
+    if len(c) >= 3 and c[0] in want and c[0] not in rows:
+        rows[c[0]] = c
+y = 190
+d.text((120, y), "語", font=f(40), fill=SUB); d.text((480, y), "読み", font=f(40), fill=SUB); d.text((860, y), "出典", font=f(40), fill=SUB)
+for w in want:
+    if w not in rows:
+        continue
+    y += 125
+    d.line((100, y - 30, W - 100, y - 30), fill=(214, 208, 196), width=2)
+    _, yomi, src = rows[w][:3]
+    src = src if len(src) <= 22 else src[:21] + "…"
+    d.text((120, y + 20), w, font=f(64), fill=ACC if w == "関内" else INK, anchor="lm")
+    d.text((480, y + 20), yomi, font=f(56, False), fill=INK, anchor="lm")
+    d.text((860, y + 20), src, font=f(44, False), fill=SUB, anchor="lm")
+d.text((W / 2, H - 70), "関内は、視聴者からの指摘で直した語。そこから、この手順を始めた", font=f(44, False), fill=ACC, anchor="mm")
+im.save(OUT / "04d_yomi.png")
 
 # 7 締め
 im, d = canvas()
 d.text((W / 2, 400), "1本ずつ調べて、確かめて、作っています", font=f(84), fill=INK, anchor="mm")
 d.text((W / 2, 560), "収益は、発信の幅を広げるために", font=f(64, False), fill=SUB, anchor="mm")
 d.text((W / 2, 720), "再審査を、よろしくお願いいたします", font=f(64, False), fill=SUB, anchor="mm")
-im.save(OUT / "07_end.png")
+im.save(OUT / "06_end.png")
 print("ok", sorted(p.name for p in OUT.glob("*.png")))
