@@ -66,7 +66,7 @@ im.save(OUT / "02_why.png")
 
 
 # 4 回ごとに作り分けている（公開済みの回）
-im, d = canvas("毎回、題材ごとに違う問いを立てて答え合わせしています")
+im, d = canvas("形式はそろえていますが、主題は毎回ちがいます")
 gw, gh, top, cols = 560, 315, 190, 3
 gx = (W - cols * gw - (cols - 1) * 40) // 2
 for i, (ep, fn, cap) in enumerate(VARIETY):
@@ -96,8 +96,8 @@ for i, (ep, k, cap) in enumerate(NEXT):
     im.paste(pic, (x, y))
     d.rectangle((x, y, x + gw, y + gh), outline=(180, 176, 168), width=2)
     d.text((x + gw / 2, y + gh + 50), cap, font=f(44), fill=INK, anchor="mm")
-d.text((W / 2, 760), "これまでの回は、見た目が似ていました", font=f(56, False), fill=SUB, anchor="mm")
-d.text((W / 2, 880), "→ これからは、題材ごとに色と図の形を変える", font=f(64), fill=INK, anchor="mm")
+d.text((W / 2, 760), "これからは、形式だけでなく", font=f(56, False), fill=SUB, anchor="mm")
+d.text((W / 2, 880), "主題に合わせて、色と図の形も変える", font=f(64), fill=INK, anchor="mm")
 im.save(OUT / "05_next.png")
 
 # 5 出典と確かさ（巨人の回の実際の記録から）
@@ -165,6 +165,23 @@ for w in want:
     d.text((860, y + 20), src, font=f(44, False), fill=SUB, anchor="lm")
 d.text((W / 2, H - 70), "関内は、視聴者からの指摘で直した語。そこから、この手順を始めた", font=f(44, False), fill=ACC, anchor="mm")
 im.save(OUT / "04d_yomi.png")
+
+# 4e 具体例：元の素材 → 自分の作業 → 完成（巨人の回）
+im, d = canvas("具体例（巨人の回）：元の素材 → 作業 → 完成した動画")
+cols = [("元の素材", ["NPB の公式記録", "各社の報道", "FA選手の一覧", "写真（コモンズ）"]),
+        ("作業", ["31人を照らし合わせ", "出た選手も調べる", "問いを立てる", "台本・図を点検"])]
+for i, (hd, items) in enumerate(cols):
+    x = 60 + i * 600
+    d.rounded_rectangle((x, 200, x + 540, 880), 24, fill=(255, 255, 255), outline=(214, 208, 196), width=3)
+    d.text((x + 270, 280), hd, font=f(60), fill=ACC, anchor="mm")
+    for k, t in enumerate(items):
+        d.text((x + 270, 420 + k * 120), t, font=f(48, False), fill=INK, anchor="mm")
+    d.text((x + 570, 540), "→", font=f(64), fill=SUB, anchor="mm")
+fr = Image.open(ROOT / "output" / "qa_ep19" / "017_00.png").convert("RGB").resize((640, 360), Image.LANCZOS)
+im.paste(fr, (1240, 360))
+d.text((1560, 280), "完成", font=f(60), fill=ACC, anchor="mm")
+d.text((1560, 790), "本編の場面（31人の答え合わせ）", font=f(40, False), fill=SUB, anchor="mm")
+im.save(OUT / "04e_example.png")
 
 # 7 締め
 im, d = canvas()
