@@ -78,7 +78,11 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .steps span{background:#ffffff1f;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700}
 .scroll{overflow-x:auto}
-.av{width:56px;height:56px;flex:none;border-radius:50%}
+.av{width:68px;height:82px;flex:none;border-radius:12px;box-shadow:0 1px 3px #0002}
+.av.big{width:120px;height:144px}
+.gp{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;align-items:flex-end}
+.gp figure{margin:0;text-align:center;font-size:11px;flex:none}
+.gp .av{width:62px;height:74px}.gp .c .av{width:82px;height:98px;box-shadow:0 0 0 3px var(--pink)}
 .who{display:flex;gap:10px;align-items:center}
 .looks{font-size:12px;color:var(--sub)}
 .fit{font-size:12px;font-weight:900;color:var(--ok)}
@@ -147,7 +151,7 @@ function genCands(num,q){
   const name=pick(SN)+" "+pick(GN);if(used.has(name))continue;used.add(name);
   const e=wpick(EXP),b=()=>clamp(Math.round(25+R()*45+q*R()+(R()<.08?20:0)),5,99);
   const c={id:out.length+1,name,age:ri(14,22),pref:pick(PREF),exp:e.n,vo:b(),da:b(),vi:b(),ta:b(),st:b(),
-   gu:ri(15,95),ha:ri(15,95),gr:ri(20,95),risk:ri(0,55),dis:0,lv:0,nz:{},hair:pick(HAIR),vibe:pick(VIBE),face:pick(FACE),cen:0};
+   gu:ri(15,95),ha:ri(15,95),gr:ri(20,95),risk:ri(0,55),dis:0,lv:0,nz:{},hair:pick(HAIR),vibe:pick(VIBE),face:pick(FACE),cen:0,bang:ri(0,2),skin:ri(0,2),shade:ri(0,2),acc:ri(0,4)};
   for(const k in e.b)c[k]=clamp(c[k]+e.b[k],5,99);
   c.gr=clamp(c.gr+(18-c.age)*3,10,99);
   for(const k of ["vi","vo","da","ta","st","gr"])c.nz[k]=R()*2-1;
@@ -391,17 +395,58 @@ function statRows(c,keys){
   const exact=e[0]===e[1];
   return `<span>${l}</span><div class="bar"><i class="${exact?"":"fog"}" style="left:${exact?0:e[0]}%;width:${exact?e[0]:e[1]-e[0]}%"></i></div><span>${exact?e[0]:e[0]+"〜"+e[1]}</span>`}).join("")}</div>`;
 }
-const HC={"黒髪ロング":"#1d1a22","黒髪ボブ":"#1d1a22","茶髪ミディアム":"#7a4a2a","ショート":"#3a2a22","ポニーテール":"#4a3020","ツインテール":"#2a1d1a"};
-const VC={"清楚":"#dfe9f7","王道かわいい":"#fde3f1","クール":"#d9dde6","元気":"#fff0c9","小悪魔":"#f4d6ee","大人っぽい":"#e8dccf","ふんわり":"#f6e6f0"};
-function avatar(m){
- const h=HC[m.hair]||"#222",rx=m.face==="きつね顔"||m.face==="美人系"?11:13,ry=m.face==="童顔"?13:15;
- const back={"黒髪ロング":`<path d="M14 26q0-16 14-16t14 16v22h-28z" fill="${h}"/>`,"茶髪ミディアム":`<path d="M15 26q0-15 13-15t13 15v14h-26z" fill="${h}"/>`,
-  "黒髪ボブ":`<path d="M15 27q0-16 13-16t13 16v9h-26z" fill="${h}"/>`,"ポニーテール":`<ellipse cx="42" cy="30" rx="5" ry="10" fill="${h}"/>`,
-  "ツインテール":`<ellipse cx="12" cy="34" rx="5" ry="10" fill="${h}"/><ellipse cx="44" cy="34" rx="5" ry="10" fill="${h}"/>`,"ショート":""}[m.hair]||"";
- return `<svg class="av" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="${VC[m.vibe]||"#eee"}"/>${back}
- <path d="M10 56q2-12 18-12t18 12z" fill="#e4007f" opacity=".75"/><ellipse cx="28" cy="29" rx="${rx}" ry="${ry}" fill="#f6dccb"/>
- <path d="M${28-rx-1} 27q0-14 ${rx+1}-14t${rx+1} 14q-6-7-${rx+1}-6t-${rx+1} 6z" fill="${h}"/>
- <circle cx="24" cy="31" r="1.4" fill="#3a2a2a"/><circle cx="32" cy="31" r="1.4" fill="#3a2a2a"/></svg>`;
+const VC={"清楚":["#e3ecf8","#f4f8fd"],"王道かわいい":["#fde0ef","#fff3f9"],"クール":["#d5d9e3","#eef0f5"],"元気":["#ffeab8","#fff7e0"],"小悪魔":["#f1d2ee","#fbeefa"],"大人っぽい":["#e9dccd","#f7f0e8"],"ふんわり":["#f6e3ee","#fdf4f8"]};
+const SKIN=["#fae4d4","#f4d4bf","#ebc4a6"],BLK=["#17141c","#251c1b","#3a2a24"],BRN=["#5b3a27","#7b4e31","#9b6b45"];
+let AVN=0;
+const EYE={"たぬき顔":{rx:4.3,t:6.4,b:4.8,iy:-.4,oy:.9,r:3.1},"童顔":{rx:4.7,t:7.2,b:5.4,iy:0,oy:0,r:3.4,lid:1},"きつね顔":{rx:4.7,t:4.6,b:3,iy:.9,oy:-1.5,r:2.7},
+ "美人系":{rx:4.9,t:5.6,b:3.6,iy:.6,oy:-.8,r:2.9,wing:1,lid:1},"塩顔":{rx:4.4,t:3.6,b:2.4,iy:.2,oy:-.2,r:2.4}};
+const COST={seiso:{base:"#ffffff",line:"#d8dbe6",deco:`<path d="M37 90 L50 105 L63 90 L72 95 L50 114 L28 95Z" fill="#22305c"/><path d="M46 104 l4 3 l4 -3 l-1 6 l-3 -2 l-3 2z" fill="#d8304a"/>`},
+ cool:{base:"#1d1d24",line:"#000",deco:`<path d="M41 90 L50 112 L59 90 L64 92 L50 120 L36 92Z" fill="#3b3b47"/><path d="M50 112 V120" stroke="#c9ccd6" stroke-width="1.2"/><circle cx="50" cy="104" r="1.6" fill="#c9ccd6"/>`},
+ genki:{base:"#ff76b4",line:"#e2559a",deco:`<path d="M38 91 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 6 0" fill="none" stroke="#ffe06a" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="104" r="3" fill="#ffe06a"/>`},
+ emo:{base:"#7a2140",line:"#5a1530",deco:`<path d="M40 90 Q42 100 50 98 Q58 100 60 90 Q55 95 50 94 Q45 95 40 90Z" fill="#fff" opacity=".92"/><path d="M50 98 V120" stroke="#5a1530" stroke-width="1"/>`}};
+function avatar(m,o={}){
+ const n=++AVN,sk=SKIN[m.skin??m.id%3],hc=(m.hair==="茶髪ミディアム"?BRN:BLK)[m.shade??m.id%3],bang=m.bang??m.id%3,acc=m.acc??m.id%5;
+ const E0=EYE[m.face]||EYE["たぬき顔"],E={...E0,rx:E0.rx*1.08,t:E0.t*1.12,b:E0.b*1.1,r:E0.r*1.1},w={"たぬき顔":21,"童顔":21,"きつね顔":18.6,"美人系":19.2,"塩顔":19.6}[m.face]||20,chin=m.face==="童顔"?74:m.face==="きつね顔"?79:77;
+ const mood=o.mood||(m.dis>=60?"sad":"");const bg=VC[m.vibe]||["#eee","#fafafa"];
+ const face=`M${50-w} 47 Q${50-w} 25 50 25 Q${50+w} 25 ${50+w} 47 Q${50+w} 65 ${50+w*.42} ${chin-4} Q50 ${chin+1.5} ${50-w*.42} ${chin-4} Q${50-w} 65 ${50-w} 47Z`;
+ const eye=(cx,d)=>{const cy=53,I=[cx-d*E.rx,cy+E.iy],O=[cx+d*E.rx,cy+E.oy];
+  const sh=`M${I[0]} ${I[1]} Q${cx} ${cy-E.t} ${O[0]} ${O[1]} Q${cx} ${cy+E.b} ${I[0]} ${I[1]}Z`,id=`e${n}${d>0?"r":"l"}`;
+  return `<clipPath id="${id}"><path d="${sh}"/></clipPath><path d="${sh}" fill="#fff"/>
+  <g clip-path="url(#${id})"><circle cx="${cx}" cy="${cy+.4}" r="${E.r}" fill="#4a2c1c"/><circle cx="${cx}" cy="${cy+.4}" r="${E.r*.55}" fill="#1c100b"/><circle cx="${cx}" cy="${cy+E.r*.6}" r="${E.r*.75}" fill="#7a4a2c" opacity=".45"/></g>
+  <circle cx="${cx-d*.9+1}" cy="${cy-1}" r="${E.r*.34}" fill="#fff"/>
+  <path d="M${I[0]} ${I[1]} Q${cx} ${cy-E.t} ${O[0]} ${O[1]}${E.wing?` l${d*1.8} -1.4`:""}" fill="none" stroke="#24161a" stroke-width="1.5" stroke-linecap="round"/>
+  ${E.lid?`<path d="M${I[0]+d*.8} ${I[1]-2.2} Q${cx} ${cy-E.t-1.6} ${O[0]-d*.3} ${O[1]-2}" fill="none" stroke="#9a6a5a" stroke-width=".6" opacity=".7"/>`:""}`};
+ const brow=(cx,d)=>{const y=46.2,iy=mood==="sad"?y-1.6:y+.2,oy=mood==="sad"?y+1.2:y-.2;
+  return `<path d="M${cx-d*4} ${iy} Q${cx+d*.5} ${y-1.8} ${cx+d*5} ${oy}" fill="none" stroke="${hc}" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>`};
+ const mouth=mood==="happy"?`<path d="M45.4 65 Q50 71 54.6 65 Q50 66.3 45.4 65Z" fill="#cf5c68"/><path d="M47 65.8 Q50 66.6 53 65.8 L52.5 66.6 Q50 67.2 47.5 66.6Z" fill="#fff"/>`
+  :mood==="sad"?`<path d="M47 67.4 Q50 65.8 53 67.4" fill="none" stroke="#b8505e" stroke-width="1.2" stroke-linecap="round"/>`
+  :`<path d="M46.6 65.4 Q50 68 53.4 65.4" fill="none" stroke="#c0505e" stroke-width="1.2" stroke-linecap="round"/>`;
+ const back={"黒髪ロング":`<path d="M24 50 Q21 20 50 19 Q79 20 76 50 L81 110 Q67 114 62 98 L38 98 Q33 114 19 110Z" fill="${hc}"/>`,
+  "茶髪ミディアム":`<path d="M25 50 Q22 20 50 19 Q78 20 75 50 L79 90 Q70 95 64 86 L36 86 Q30 95 21 90Z" fill="${hc}"/>`,
+  "黒髪ボブ":`<path d="M23 50 Q21 19 50 19 Q79 19 77 50 Q79 73 70 77 L30 77 Q21 73 23 50Z" fill="${hc}"/>`,
+  "ショート":`<path d="M27 52 Q24 20 50 20 Q76 20 73 52 Q73 62 68 64.5 L32 64.5 Q27 62 27 52Z" fill="${hc}"/>`,
+  "ポニーテール":`<path d="M64 27 Q93 30 86 68 Q83 86 73 94 Q79 70 70 44Z" fill="${hc}"/><path d="M27 52 Q24 20 50 20 Q76 20 73 52 L69 60 L31 60Z" fill="${hc}"/>`,
+  "ツインテール":`<path d="M31 34 Q7 40 12 80 Q14 94 23 99 Q17 72 31 50Z" fill="${hc}"/><path d="M69 34 Q93 40 88 80 Q86 94 77 99 Q83 72 69 50Z" fill="${hc}"/><path d="M27 52 Q24 20 50 20 Q76 20 73 52 L69 60 L31 60Z" fill="${hc}"/>`}[m.hair]||"";
+ const side=m.hair==="ショート"?54:m.hair==="黒髪ボブ"?70:62;
+ const front=[`M25 ${side-8} Q23 21 50 20 Q77 21 75 ${side-8} Q74.6 ${side} 72.6 ${side+1} Q70.8 ${side-8} 70.5 44 Q60 45.5 50 45 Q40 45.5 29.5 44 Q29.2 ${side-8} 27.4 ${side+1} Q25.4 ${side} 25 ${side-8}Z`,
+  `M25 ${side-8} Q23 21 50 20 Q77 21 75 ${side-8} Q74.6 ${side} 72.6 ${side+1} Q70.8 ${side-8} 71 39 Q58 37 44 46 Q37 49.5 30 46 Q29.2 ${side-8} 27.4 ${side+1} Q25.4 ${side} 25 ${side-8}Z`,
+  `M25 ${side-8} Q23 21 50 20 Q77 21 75 ${side-8} Q74.6 ${side} 72.6 ${side+1} Q70.8 ${side-8} 71 35 Q69 32 53 30 L50 34 L47 30 Q31 32 29.2 35 Q29.2 ${side-8} 27.4 ${side+1} Q25.4 ${side} 25 ${side-8}Z`][bang];
+ const strands=bang===2?`<path d="M53 30 Q63 33 70 44 M47 30 Q37 33 30 44" stroke="#000" stroke-width=".6" opacity=".25" fill="none"/>`
+  :`<path d="M40 25 Q38 35 36 ${bang?47:44} M47 23 Q46 34 45 ${bang?45:45} M55 23 Q55 32 ${bang?52:55} ${bang?42:45} M62 25 Q63 34 64 ${bang?39:44}" stroke="#000" stroke-width=".6" opacity=".28" fill="none"/>`;
+ const ties=m.hair==="ツインテール"?`<g fill="#e4007f"><path d="M31 38 l-6 -4 v8z M31 38 l6 -4 v8z"/><path d="M69 38 l-6 -4 v8z M69 38 l6 -4 v8z"/></g>`:m.hair==="ポニーテール"?`<circle cx="69" cy="31" r="2.4" fill="#e4007f"/>`:"";
+ const ac=acc===1&&m.hair!=="ツインテール"?`<g fill="#e4007f"><path d="M65 25 l-6 -4.5 v9z M65 25 l6 -4.5 v9z"/><circle cx="65" cy="25" r="1.8"/></g>`
+  :acc===2?`<path d="M33 35 l8 -3.5" stroke="#d7b04a" stroke-width="2" stroke-linecap="round"/><path d="M33 38.5 l8 -3.5" stroke="#d7b04a" stroke-width="2" stroke-linecap="round"/>`
+  :acc===3?`<circle cx="29.5" cy="61" r="1.4" fill="#e8c860"/><circle cx="70.5" cy="61" r="1.4" fill="#e8c860"/>`:"";
+ const c=o.costume?COST[o.costume]:null;
+ const body=c?`<path d="M8 122 Q10 89 40 86 L60 86 Q90 89 92 122Z" fill="${c.base}" stroke="${c.line}" stroke-width=".8"/><path d="M42 86 Q50 93 58 86Z" fill="${sk}"/><g transform="translate(0 -4)">${c.deco}</g>`
+  :`<path d="M8 122 Q10 89 40 86 L60 86 Q90 89 92 122Z" fill="#fbfbfb" stroke="#dcdcdc" stroke-width=".8"/><path d="M42 86 Q50 93 58 86Z" fill="${sk}"/>
+  <rect x="58" y="98" width="18" height="11" rx="1.5" fill="#fff" stroke="#bbb" stroke-width=".7"/><text x="67" y="106" font-size="6.5" text-anchor="middle" fill="#333" font-weight="700">${m.id}</text>`;
+ return `<svg class="av ${o.cls||""}" viewBox="0 0 100 120" role="img" aria-label="${esc(m.name)}の写真"><rect width="100" height="120" fill="${bg[0]}"/><circle cx="30" cy="26" r="46" fill="${bg[1]}"/>
+ ${back}<path d="M44.5 66 L44.5 86 Q50 91 55.5 86 L55.5 66Z" fill="${sk}"/><path d="M44.5 72 Q50 76 55.5 72 L55.5 70 Q50 74 44.5 70Z" fill="#000" opacity=".06"/>${body}
+ <ellipse cx="${50-w+.5}" cy="55" rx="2.6" ry="4.2" fill="${sk}"/><ellipse cx="${50+w-.5}" cy="55" rx="2.6" ry="4.2" fill="${sk}"/>
+ <path d="${face}" fill="${sk}"/><ellipse cx="38.5" cy="61" rx="3.6" ry="2" fill="#f28c8c" opacity="${mood==="happy"?.45:.28}"/><ellipse cx="61.5" cy="61" rx="3.6" ry="2" fill="#f28c8c" opacity="${mood==="happy"?.45:.28}"/>
+ ${eye(41,-1)}${eye(59,1)}${brow(41,-1)}${brow(59,1)}<path d="M50.6 58.6 q.9 1.6 -.8 2.1" fill="none" stroke="#c9917a" stroke-width=".9" stroke-linecap="round"/>${mouth}
+ <path d="${front}" fill="${hc}"/>${strands}<path d="M33 29 Q50 22.5 67 29" fill="none" stroke="#fff" stroke-width="2.2" opacity=".18" stroke-linecap="round"/>${ties}${ac}</svg>`;
 }
 function looksLine(m){return `<span class="looks">${m.hair}・${m.vibe}・${m.face}</span>`}
 function candCard(c,sel,disabled){
@@ -461,7 +506,7 @@ function formView(){
 function memberMini(m){
  const lead=m.id===S.center?"センター":S.front.includes(m.id)?"フロント":"";
  const fit=lookFit(S,m);
- return `<div class="card"><div class="who">${avatar(m)}<div style="flex:1"><div class="row" style="justify-content:space-between"><span class="nm">${esc(m.name)}</span>${lead?`<span class="tag">${lead}</span>`:""}</div>${looksLine(m)}<br><span class="${fit>=1.3?"fit":"looks"}">${fit>=2?"コンセプトにぴったり":fit>=1.3?"コンセプトに合う":fit>0?"髪型だけ合う":"コンセプトと合わない"}</span></div></div>
+ return `<div class="card"><div class="who">${avatar(m,{costume:S.group.concept,mood:m.id===S.center&&m.dis<60?"happy":""})}<div style="flex:1"><div class="row" style="justify-content:space-between"><span class="nm">${esc(m.name)}</span>${lead?`<span class="tag">${lead}</span>`:""}</div>${looksLine(m)}<br><span class="${fit>=1.3?"fit":"looks"}">${fit>=2?"コンセプトにぴったり":fit>=1.3?"コンセプトに合う":fit>0?"髪型だけ合う":"コンセプトと合わない"}</span></div></div>
  ${statRows(m,SK)}<div class="stats" style="margin-top:2px"><span>不満</span><div class="bar"><i style="left:0;width:${Math.round(m.dis)}%;background:${m.dis>=60?"var(--ng)":"var(--gold)"}"></i></div><span>${Math.round(m.dis)}</span></div>
  <div class="tags">${tagsOf(m).map(([n,b])=>`<span class="tag ${b?"bad":""}">${n}</span>`).join("")}</div></div>`;
 }
@@ -481,7 +526,7 @@ function monthView(){
   <span class="nm">${a.n}</span><span class="c">${a.id==="song"?"作家による":a.id==="release"?"150万円〜":a.cost<0?"＋"+yen(-a.cost):a.cost?yen(a.cost):"0円"}</span>
   <span class="meta">${ok?a.d:"条件："+a.why}</span></button>`}).join("");
  const sp=S.song?`<p>制作中の曲：「${esc(S.song.title)}」 ${S.song.ready?`<b class="ok">できあがり</b>（手応え ${grade(S.song.q+S.song.nz*8)}）`:"来月できあがる"}</p>`:"";
- return `<div class="kpi"><div><small>認知（知っている人）</small><b>${num(f.aware)}</b></div><div><small>ファン</small><b>${num(f.light)}</b></div>
+ return `${groupPhoto()}<div class="kpi"><div><small>認知（知っている人）</small><b>${num(f.aware)}</b></div><div><small>ファン</small><b>${num(f.light)}</b></div>
  <div><small>熱いファン</small><b>${num(f.core)}</b></div><div><small>グループの魅力</small><b>${Math.round(appeal(S))}</b></div><div><small>累計売上</small><b>${num(S.total)}枚</b></div></div>
  <div class="card mis" style="margin-bottom:12px"><b>ミッション1</b>　6か月目までにデビュー、デビュー月に5,000枚：${S.m1==="ok"?'<span class="ok">達成</span>':S.m1==="ng"?'<span class="ng">失敗</span>':"挑戦中"}<br>
  <b>ミッション2</b>　${S.grace?"猶予つき：15か月目までに":"1年目の"}累計売上 50,000枚（いま ${num(S.total)}枚）：落とすと解散<br><span class="note">業界のうわさ：今年は「${dir}」が来そう。</span></div>
@@ -494,6 +539,12 @@ function monthView(){
  ${S.chart.length?`<h3 style="margin-top:18px">先月のランキング</h3><div class="grid">${chartTable("sales","シングル売上（先月）","枚")}${chartTable("fans","人気（ファン数）","人")}</div>`:""}
  ${S.songs.length?`<h3 style="margin-top:18px">これまでのシングル</h3><div class="card scroll"><table><thead><tr><th>曲</th><th class="n">発売</th><th class="n">初月</th><th class="n">累計</th></tr></thead><tbody>${S.songs.map(s=>`<tr><td>「${esc(s.title)}」</td><td class="n">${s.rel+1}か月目</td><td class="n">${num(s.first)}</td><td class="n">${num(s.total)}</td></tr>`).join("")}</tbody></table></div>`:""}
  <div class="sticky"><span class="meta">${S.plan.length?S.plan.map(p=>ACTS.find(a=>a.id===p.id).n).join("・"):"行動を選んでいない"}</span><button class="btn" id="advance">${S.month+1}か月目を進める</button></div>`;
+}
+function groupPhoto(){
+ const ms=S.members,c=ms.find(m=>m.id===S.center),fr=ms.filter(m=>S.front.includes(m.id)),rest=ms.filter(m=>m!==c&&!fr.includes(m));
+ const L=[],R=[];rest.forEach((m,i)=>(i%2?R:L).push(m));
+ const order=[...L.reverse(),fr[0],c,fr[1],...R].filter(Boolean);
+ return `<div class="card" style="margin-bottom:12px"><b>${esc(S.group.name)}</b> <span class="meta">${CONCEPTS.find(x=>x.id===S.group.concept).n}</span><div class="gp">${order.map(m=>`<figure class="${m===c?"c":""}">${avatar(m,{costume:S.group.concept,mood:m===c&&m.dis<60?"happy":""})}<figcaption>${esc(m.name.split(" ")[1])}${m===c?"<br><b>センター</b>":""}</figcaption></figure>`).join("")}</div></div>`;
 }
 function postView(v){return `<div class="post ${v.k}"><div class="h"><i></i>${esc(v.who)}${v.m!=null?`・${v.m+1}か月目`:""}</div>${esc(v.t)}</div>`}
 function warnBox(left){
@@ -533,7 +584,7 @@ function modalView(){
  if(modal.k==="image"){const m=modal,mem=S.members.find(x=>x.id===m.mid),con=CONCEPTS.find(c=>c.id===S.group.concept);
   return `<div class="modal"><div class="sheet"><h2>イメージチェンジ</h2><p class="meta">コンセプト「${con.n}」に合うのは、キャラ：${con.vibe.join("・")}／髪型：${con.hair.join("・")}</p>
   <h3>だれを変える？</h3><div class="seg">${S.members.map(x=>`<button data-im="${x.id}" class="${m.mid===x.id?"on":""}">${esc(x.name)}</button>`).join("")}</div>
-  ${mem?`<div class="who" style="margin:12px 0">${avatar({...mem,hair:m.hair,vibe:m.vibe})}<div><b>${esc(mem.name)}</b><br><span class="looks">いま：${mem.hair}・${mem.vibe}</span><br><span class="looks">変更後：${m.hair}・${m.vibe}</span></div></div>
+  ${mem?`<div class="who" style="margin:12px 0">${avatar({...mem,hair:m.hair,vibe:m.vibe},{costume:S.group.concept,cls:"big"})}<div><b>${esc(mem.name)}</b><br><span class="looks">いま：${mem.hair}・${mem.vibe}</span><br><span class="looks">変更後：${m.hair}・${m.vibe}</span></div></div>
   <h3>髪型</h3><div class="seg">${HAIR.map(h=>`<button data-hair="${h}" class="${m.hair===h?"on":""}">${h}${con.hair.includes(h)?" ◎":""}</button>`).join("")}</div>
   <h3 style="margin-top:12px">キャラの方向</h3><div class="seg">${VIBE.map(v=>`<button data-vibe="${v}" class="${m.vibe===v?"on":""}">${v}${con.vibe.includes(v)?" ◎":""}</button>`).join("")}</div>`:""}
   <div class="row" style="margin-top:12px"><button class="btn" id="imok" ${mem&&(m.hair!==mem.hair||m.vibe!==mem.vibe)&&S.money-planCost(S)>=80e4?"":"disabled"}>これで変える（80万円）</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
