@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アイドル事務所 試作</title>
+<meta name="claude:search" content="A browser management game about producing a real-world style girl idol group, played like a football or baseball manager sim. You run auditions in three stages, pick five to ten members, then spend a budget month by month on songwriters, ads, SNS, live shows, TV and handshake events, choose the center, and must hit sales missions or the group disbands. Monthly sales charts rank you against rival groups. Text and numbers only, no character art.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170d16);--ink:light-dark(#1a1018,#f6eef4);--sub:light-dark(#6b5a66,#b9a6b4);
+--line:light-dark(#ecdce6,#3a2636);--card:light-dark(#fff6fb,#22141f);--pink:#e4007f;--pinkd:light-dark(#b0005f,#ff5cae);
+--gold:light-dark(#9a6b00,#ffcf5a);--ok:light-dark(#0a7a45,#4fd18e);--ng:light-dark(#c2002f,#ff6b81);--stage:light-dark(#1a1018,#0b060a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0 0 .4em}
+h2{font-size:24px;font-weight:900}h3{font-size:18px;font-weight:900}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+header{background:var(--stage);color:#fff;padding:14px 16px 16px;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:-40% 30% auto -10%;height:260px;background:radial-gradient(closest-side,#e4007f88,transparent);pointer-events:none}
+header::after{content:"";position:absolute;inset:-50% -10% auto 55%;height:260px;background:radial-gradient(closest-side,#ffffff30,transparent);pointer-events:none}
+.top{max-width:980px;margin:auto;position:relative;z-index:1}
+.logo{font-family:"Dela Gothic One",sans-serif;font-size:clamp(26px,6vw,40px);letter-spacing:.02em}
+.logo small{display:block;font:700 13px "Zen Kaku Gothic New";opacity:.75;letter-spacing:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:#ffffff1a;border:1px solid #ffffff33;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:700}
+.chip b{font-size:15px}
+main{max-width:980px;margin:auto;padding:18px 16px 60px}
+.btn{background:var(--pink);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:900;min-height:46px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--pinkd);border:2px solid var(--pink)}
+.btn.sm{padding:7px 12px;min-height:38px;font-size:14px;border-radius:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card.sel{border:2px solid var(--pink);padding:11px 13px;box-shadow:0 0 0 3px #e4007f22}
+.card.dis{opacity:.45}
+.cand{cursor:pointer;text-align:left;width:100%;color:inherit}
+.nm{font-weight:900;font-size:17px}
+.meta{color:var(--sub);font-size:13px}
+.pr{font-size:14px;margin:4px 0 6px}
+.stats{display:grid;grid-template-columns:5.4em minmax(0,1fr) 4.6em;gap:2px 8px;font-size:13px;align-items:center}
+.bar{height:8px;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--pink)}
+.bar i.fog{background:repeating-linear-gradient(90deg,#e4007f66 0 4px,#e4007f33 4px 8px)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:light-dark(#fde3f1,#4a1c39);color:var(--pinkd)}
+.tag.bad{background:light-dark(#ffe5e9,#4a1c24);color:var(--ng)}
+.ep{font-size:13px;margin-top:6px;padding-left:10px;border-left:3px solid var(--pink)}
+.sticky{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px;margin:16px -16px -60px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;z-index:5}
+.big{font-weight:900;font-size:clamp(24px,5.5vw,34px)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-bottom:14px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.kpi small{display:block;color:var(--sub);font-size:12px;font-weight:700}
+.kpi b{font-size:20px;font-weight:900}
+.act{display:flex;flex-direction:column;gap:2px;text-align:left;color:inherit;width:100%}
+.act .c{font-weight:900;color:var(--pinkd)}
+.mis{border-left:5px solid var(--gold)}
+.ok{color:var(--ok);font-weight:900}.ng{color:var(--ng);font-weight:900}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:light-dark(#fde3f1,#3d1631);font-weight:900}
+.log p{margin:.3em 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:2px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:8px 12px;min-height:44px;font-weight:700;font-size:14px}
+.seg button.on{border-color:var(--pink);color:var(--pinkd);background:light-dark(#fde3f1,#3d1631)}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:min(100%,360px)}
+.modal{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.sheet{background:var(--bg);border-radius:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.note{font-size:12px;color:var(--sub)}
+.hero{background:var(--stage);color:#fff;border-radius:18px;padding:22px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;width:420px;height:420px;right:-120px;top:-160px;background:radial-gradient(closest-side,#e4007faa,transparent)}
+.hero>*{position:relative}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.steps span{background:#ffffff1f;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:no-preference){.card.sel{transition:box-shadow .2s}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="logo">アイドル事務所<small>オーディションから、ステージの上へ（試作）</small></div><div class="chips" id="chips"></div></div></header>
+<main id="app"><p>読み込み中…</p></main>
+<div id="modal"></div>
+
+<script id="logic">
+/* ===== ゲームの中身（画面に関係しない計算） ===== */
+const R=Math.random;
+const ri=(a,b)=>Math.floor(a+R()*(b-a+1));
+const pick=a=>a[Math.floor(R()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+
+const SN="佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤 吉田 山田 佐々木 山口 松本 井上 木村 清水 山崎 森 池田 橋本 阿部 石川 前田 藤田 小川 岡田 後藤 長谷川 村上 近藤 石井 坂本 遠藤 青木 藤井 西村 福田 太田 三浦 藤原 岡本 松田 中川 中野 原田 小野 竹内 野口 星野 白石 宮崎 桜井 早川".split(" ");
+const GN="美咲 陽菜 結衣 さくら 葵 凛 心春 芽依 莉子 彩花 七海 優奈 ひなた 楓 真央 柚葉 杏 紗希 美月 琴音 花音 結愛 桃花 舞 茉白 千尋 菜々 栞 遥 真白 詩織 日和 美羽 瑠奈 紬 澪 灯 小春 里奈 愛理 涼香 咲良 ゆい 実玖 乃愛 希空 朱里 萌 千夏 彩羽".split(" ");
+const PREF="北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 静岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 広島 山口 徳島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄".split(" ");
+const EXP=[{n:"未経験",b:{},w:10},{n:"地下アイドル",b:{vo:8,da:8,st:6,risk:12},w:3},{n:"元子役",b:{ta:15,st:5},w:1},
+{n:"ダンススクール",b:{da:18},w:3},{n:"合唱部",b:{vo:18},w:3},{n:"ミスコン出場",b:{vi:15,st:4},w:1},{n:"読者モデル",b:{vi:12,risk:8},w:2},{n:"歌い手（ネット）",b:{vo:12,risk:6},w:2}];
+const SK=[["vi","ビジュアル"],["vo","歌"],["da","ダンス"],["ta","トーク"],["st","スター性"]];
+
+const AD=[
+ {id:"sns",n:"SNSで募集する",cost:50e4,num:30,q:0,aw:3000,d:"安い。応募は30人ほどで、原石は少なめ。"},
+ {id:"mag",n:"雑誌とSNSで募集する",cost:200e4,num:44,q:8,aw:15000,d:"応募が増え、経験者も来る。"},
+ {id:"tv",n:"深夜番組でオーディション企画",cost:800e4,num:60,q:15,aw:60000,d:"高い。応募の質が上がり、番組を見た人がデビュー前からグループを知る。"}];
+const CONCEPTS=[{id:"seiso",n:"清楚・王道",fav:["pop","ballad"]},{id:"cool",n:"クール・かっこいい",fav:["rock","edm"]},
+ {id:"genki",n:"元気・かわいい",fav:["cute","pop"]},{id:"emo",n:"エモい・切ない",fav:["ballad","rock"]}];
+const DIRS=[{id:"pop",n:"王道アイドルポップ"},{id:"ballad",n:"切ないミディアムバラード"},{id:"rock",n:"エモいギターロック"},{id:"cute",n:"かわいい電波ソング"},{id:"edm",n:"クールなダンスEDM"}];
+const WRITERS=[{id:"new",n:"新人作家（コンペで発掘）",cost:80e4,lo:25,hi:82,d:"安いが、当たり外れが大きい。"},
+ {id:"mid",n:"中堅の作家",cost:350e4,lo:48,hi:86,d:"安定して、そこそこ良い曲。"},
+ {id:"hit",n:"ヒットメーカー",cost:1200e4,lo:68,hi:97,d:"高い。外しにくい。"}];
+const T1="はじまりの 未完成の 放課後の 真夜中の ひとつだけの 青い 夏色の 永遠の 秘密の 透明な 最後の 無敵の".split(" ");
+const T2="ステージ ラブソング メロディ 約束 花火 シグナル ラストシーン スタートライン 宝物 片想い 季節 ヒロイン".split(" ");
+
+const RIVALS=[["白昼夢少女",2],["Lumière",2],["プリズム☆ノート",1],["CHERRY BOMB 16",1],["夜明けのリリィ",1],["放課後サンセット",1],["ネオン少女隊",1],
+ ["天使と悪魔",0],["Ribbon Riot",0],["月曜日のメロディ",0],["SHIZUKU",0],["ハッピーエンド症候群",0]];
+
+function wpick(a){let t=a.reduce((s,x)=>s+x.w,0),r=R()*t;for(const x of a){if((r-=x.w)<0)return x}return a[0]}
+
+function prLine(c){
+ const top=[["vi","笑顔には誰にも負けない自信があります。"],["vo","歌うことが何より好きです。"],["da","踊っているときがいちばん自分らしくいられます。"],
+  ["ta","人を笑わせるのが得意です。"],["st","絶対にセンターに立ちます。"],["gu","どんなに苦しくても諦めません。"]];
+ top.sort((a,b)=>c[b[0]]-c[a[0]]);return top[0][1];
+}
+function genCands(num,q){
+ const used=new Set(),out=[];
+ while(out.length<num){
+  const name=pick(SN)+" "+pick(GN);if(used.has(name))continue;used.add(name);
+  const e=wpick(EXP),b=()=>clamp(Math.round(25+R()*45+q*R()+(R()<.08?20:0)),5,99);
+  const c={id:out.length+1,name,age:ri(14,22),pref:pick(PREF),exp:e.n,vo:b(),da:b(),vi:b(),ta:b(),st:b(),
+   gu:ri(15,95),ha:ri(15,95),gr:ri(20,95),risk:ri(0,55),dis:0,lv:0,nz:{}};
+  for(const k in e.b)c[k]=clamp(c[k]+e.b[k],5,99);
+  c.gr=clamp(c.gr+(18-c.age)*3,10,99);
+  for(const k of ["vi","vo","da","ta","st","gr"])c.nz[k]=R()*2-1;
+  c.pr=prLine(c);out.push(c);
+ }
+ return out;
+}
+/* 見えている範囲（審査が進むほど狭くなる） */
+const FOG=[{vi:18},{vi:8,vo:7,da:7,ta:14,st:16},{vi:4,vo:4,da:4,ta:5,st:6,gr:9},{}];
+function est(c,k){
+ if(c.lv>=3)return [Math.round(c[k]),Math.round(c[k])];
+ const w=FOG[c.lv][k];if(w==null)return null;
+ const m=clamp(c[k]+c.nz[k]*w*.6,1,99);return [Math.round(clamp(m-w,1,99)),Math.round(clamp(m+w,1,99))];
+}
+function grade(v){return v>=85?"S":v>=72?"A":v>=58?"B":v>=45?"C":"D"}
+function tagsOf(c){
+ const t=[];if(c.lv<2)return t;
+ if(c.gu>=75)t.push(["根性あり",0]);if(c.gu<35)t.push(["気分屋",1]);
+ if(c.ha>=75)t.push(["まとめ役",0]);if(c.ha<35)t.push(["協調性に難",1]);
+ if(c.st>=78)t.push(["スター性",0]);if(c.ta>=75)t.push(["トーク上手",0]);if(c.risk>=42)t.push(["SNSに注意",1]);
+ return t;
+}
+function campEpisode(c){
+ const o=[];
+ if(c.gu>=75)o.push("消灯のあとも、ひとりで振り付けを練習していた。");
+ if(c.ha>=75)o.push("遅れている子に、付きっきりで教えていた。");
+ if(c.ha<35)o.push("ほかの候補者と言い争いになった。");
+ if(c.st>=78)o.push("審査員の前に立つと、別人のように輝いた。");
+ if(c.ta>=75)o.push("休憩中、ずっとみんなを笑わせていた。");
+ if(c.risk>=42)o.push("SNSの過去の投稿が、少し気になる。");
+ if(c.gu<35)o.push("3日目の朝、練習に遅れてきた。");
+ if(!o.length)o.push("目立たないが、課題はきちんとこなした。");
+ return pick(o);
+}
+/* グループの魅力 */
+function mscore(m){return .28*m.vi+.22*m.st+.17*m.vo+.17*m.da+.16*m.ta}
+function appeal(S){
+ const ms=S.members;if(!ms.length)return 0;
+ const a=avg(ms.map(mscore)),c=ms.find(m=>m.id===S.center);
+ const lead=c?mscore(c)*.2+c.st*.15:a*.35;
+ return clamp(a*.65+lead+(ms.length-5)*1.2-avg(ms.map(m=>m.dis))/12,1,99);
+}
+function newRivals(){
+ return RIVALS.map(([name,t])=>{
+  const light=t===2?ri(900e3,1500e3):t===1?ri(90e3,220e3):ri(5e3,14e3);
+  return {name,t,light,core:light*(t===2?.1:t===1?.09:.08),next:ri(0,4),q:ri(50,90),sales:0};
+ });
+}
+function newGame(ad){
+ const a=AD.find(x=>x.id===ad);
+ return {phase:"aud1",ad,money:5000e4-a.cost,month:0,trust:100,cands:genCands(a.num,a.q),pass:[],members:[],
+  group:{name:"",concept:""},fans:{aware:a.aw,light:0,core:0},sns:"quiet",center:null,front:[],
+  song:null,songs:[],debuted:false,m1:null,m2:null,plan:[],rivals:newRivals(),chart:[],report:null,
+  trend:pick(DIRS).id,total:0,history:[],ended:null};
+}
+const SNS={quiet:{n:"控えめ",cost:0,d:"公式アカウントだけ。安全。"},daily:{n:"毎日投稿",cost:30e4,d:"スタッフを付けて毎日発信。認知とファンが増えやすい。"},
+ solo:{n:"メンバー個人のSNSを解禁",cost:30e4,d:"いちばん伸びるが、炎上することがある。"}};
+const OVER=n=>50e4+18e4*n;
+/* 毎月の行動 */
+const ACTS=[
+ {id:"lesson",n:"レッスン強化",cost:100e4,d:"全員の歌とダンスが伸びる。伸びしろが大きい子ほど伸びる。"},
+ {id:"camp",n:"グループ合宿",cost:150e4,d:"仲が深まり、メンバーの不満が下がる。"},
+ {id:"web",n:"ネット広告",cost:200e4,d:"認知（グループを知っている人）が増える。"},
+ {id:"vision",n:"街頭ビジョン広告",cost:500e4,d:"認知が大きく増える。"},
+ {id:"grav",n:"雑誌グラビア",cost:120e4,d:"ビジュアルがいちばんの子が載る。ビジュアルが高いほど効く。"},
+ {id:"taiban",n:"対バンライブに出る",cost:30e4,d:"ほかのグループのファンの前で歌う。安いが、少しずつ熱いファンが増える。"},
+ {id:"free",n:"ショッピングモールでフリーライブ",cost:60e4,d:"通りがかりの人に知ってもらう。"},
+ {id:"cheki",n:"チェキ会",cost:40e4,d:"熱いファンが増え、売上も入る。",req:S=>S.fans.core>=200,why:"熱いファンが200人から"},
+ {id:"oneman",n:"ワンマンライブ",cost:300e4,d:"チケット収入。熱いファンが増え、事務所の評価も上がる。",req:S=>S.fans.core>=1500,why:"熱いファンが1,500人から"},
+ {id:"tv",n:"深夜バラエティに出演",cost:0,d:"お金はかからない。トークがうまいほど効く。",req:S=>S.fans.aware>=80e3,why:"認知8万人から"},
+ {id:"kanmuri",n:"地方局で冠番組",cost:700e4,d:"毎週の番組で、認知とファンが大きく増える。",req:S=>S.debuted,why:"デビュー後から"},
+ {id:"song",n:"新曲を作る",cost:0,d:"作家と方向性を選ぶ。できあがりは来月。",req:S=>!S.song,why:"いま作っている曲がある"},
+ {id:"release",n:"シングルをリリース",cost:150e4,d:"センターと特典を決めて発売する。",req:S=>S.song&&S.song.ready,why:"できあがった曲がない"}];
+function planCost(S){return S.plan.reduce((s,p)=>s+p.cost,0)}
+function addLog(L,t,k){L.push({t,k:k||""})}
+
+function resolveMonth(S){
+ const L=[],ms=S.members,f=S.fans,ap0=appeal(S);let sales=0,income=0,rel=null;
+ S.money-=planCost(S);
+ const over=OVER(ms.length)+SNS[S.sns].cost;S.money-=over;
+ addLog(L,`運営費（給料・レッスン・スタッフ）として ${yen(over)} を払った。`);
+ for(const p of S.plan){
+  const a=ap0/60;
+  switch(p.id){
+   case"lesson":ms.forEach(m=>{if(m.sick)return;const g=1.5+m.gr/30;m.vo=clamp(m.vo+g,1,99);m.da=clamp(m.da+g,1,99)});addLog(L,"レッスンを強化した。歌とダンスが伸びた。");break;
+   case"camp":ms.forEach(m=>{m.ha=clamp(m.ha+5,1,99);m.dis=clamp(m.dis-22,0,100)});addLog(L,"合宿で、グループの仲が深まった。");break;
+   case"web":f.aware+=40e3;addLog(L,"ネット広告で、認知が4万人ほど増えた。");break;
+   case"vision":f.aware+=110e3;addLog(L,"街頭ビジョン広告で、認知が11万人ほど増えた。");break;
+   case"grav":{const m=[...ms].sort((x,y)=>y.vi-x.vi)[0];f.aware+=Math.round(25e3*m.vi/70);m.dis=clamp(m.dis-10,0,100);addLog(L,`${m.name}が雑誌のグラビアに載った。`);break}
+   case"taiban":f.light+=500*a;f.core+=120*a;ms.forEach(m=>{m.vo+=.5;m.da+=.5});addLog(L,"対バンライブに出た。");break;
+   case"free":f.aware+=15e3;f.light+=1500*a;addLog(L,"モールでフリーライブをした。");break;
+   case"cheki":{const v=Math.round(f.core*.5*1500);income+=v;f.core+=f.light*.02;addLog(L,`チェキ会で ${yen(v)} の売上。`);break}
+   case"oneman":{const seat=Math.round(Math.min(f.core*.7,6000));const v=seat*5000;income+=v;f.core*=1.1;S.trust=clamp(S.trust+5,0,100);ms.forEach(m=>{m.vo+=1;m.da+=1;m.st+=.5});addLog(L,`ワンマンライブに ${num(seat)} 人が来た。チケット収入 ${yen(v)}。`,"good");break}
+   case"tv":{const t=avg(ms.map(m=>m.ta));f.aware+=Math.round(60e3*t/60);f.light+=3000*t/60;const m=[...ms].sort((x,y)=>y.ta-x.ta)[0];addLog(L,`深夜バラエティに出た。${m.name}のトークがうけた。`);break}
+   case"kanmuri":f.aware+=200e3;f.light+=8000*a;addLog(L,"冠番組が始まった。");break;
+   case"song":{const w=WRITERS.find(x=>x.id===p.w);
+    S.song={title:pick(T1)+pick(T2),w:w.id,dir:p.dir,q:ri(w.lo,w.hi),ready:false,nz:R()*2-1};
+    addLog(L,`${w.n}に「${DIRS.find(d=>d.id===p.dir).n}」を頼んだ。来月できあがる。`);break}
+   case"release":rel=p;break;
+  }
+ }
+ // 毎月の成長と不満
+ ms.forEach(m=>{
+  if(!m.sick){const g=m.gr/60*.6;m.vo=clamp(m.vo+g,1,99);m.da=clamp(m.da+g,1,99);m.ta=clamp(m.ta+g*.5,1,99);m.st=clamp(m.st+g*.3,1,99)}
+  m.sick=0;
+  const lead=m.id===S.center||S.front.includes(m.id);
+  m.dis=clamp(m.dis+(lead?-6:(S.center?2.5:.5)+m.st/40-m.ha/30),0,100);
+  for(const k of ["vo","da","vi","ta","st"])m[k]=clamp(m[k],1,99);
+ });
+ // リリース
+ if(rel){
+  const s=S.song;s.ready=false;S.center=rel.center;S.front=rel.front;
+  const con=CONCEPTS.find(c=>c.id===S.group.concept);
+  const fit=(con.fav.includes(s.dir)?1.15:.9)*(s.dir===S.trend?1.1:1);
+  const eq=s.q*fit,ap=appeal(S);
+  let first=f.core*(rel.toku?1.7:.9)+f.light*.045*(eq/60)+f.aware*.0015*(eq/60)*(ap/60);
+  if(rel.mv)first*=1.15;
+  first=Math.round(first);
+  s.first=first;s.total=first;s.rel=S.month;s.eq=Math.round(eq);s.last=first;s.center=rel.center;
+  sales+=first;S.songs.push(s);S.song=null;
+  const debut=!S.debuted;S.debuted=true;
+  addLog(L,`${debut?"デビュー":"新曲"}シングル「${s.title}」を発売！ 今月 ${num(first)} 枚売れた。`,"good");
+  if(eq>=82&&R()<.3){f.aware+=250e3;addLog(L,`「${s.title}」がSNSで話題に。認知が一気に増えた！`,"good")}
+  if(debut){S.m1=first>=5000?"ok":"ng";
+   if(S.m1==="ok")addLog(L,`ミッション1 達成：デビュー月 ${num(first)} 枚（目標 5,000枚）`,"good");
+   else{S.trust=clamp(S.trust-45,0,100);S.money-=500e4;addLog(L,`ミッション1 失敗：デビュー月 ${num(first)} 枚。事務所の評価が下がり、予算を500万円削られた。`,"bad")}}
+ }
+ S.songs.forEach(s=>{if(s.rel!==S.month){s.last=Math.round(s.last*.3);s.total+=s.last;sales+=s.last}});
+ // ファンの動き
+ const ap=appeal(S);
+ const snsAw=S.sns==="daily"?f.light*.2+2000:S.sns==="solo"?f.light*.35+4000:0;
+ f.aware+=snsAw;
+ const conv=.004+(S.sns==="daily"?.002:S.sns==="solo"?.004:0)+(S.debuted?.003:0);
+ const nl=f.aware*.035*(ap/60)/(1+f.light/400e3);
+ f.light=f.light*.95+nl;f.core=f.core*.97+f.light*conv;f.aware*=.85;
+ income+=sales*600+f.core*250;S.money+=income;S.total+=sales;
+ if(income>0)addLog(L,`CD・グッズなどの収入 ${yen(income)}。`);
+ // できあがった曲
+ if(S.song&&!S.song.ready&&!S.plan.some(p=>p.id==="song")){S.song.ready=true;addLog(L,`新曲「${S.song.title}」ができあがった。手応えは ${grade(S.song.q+S.song.nz*8)}。`)}
+ if(S.song&&S.plan.some(p=>p.id==="song")){} // 今月頼んだ曲は来月
+ // 出来事
+ rollEvent(S,L);
+ // ライバル
+ S.rivals.forEach(r=>{
+  r.light*=1+(R()*.06-.02);r.core=r.light*(r.t===2?.1:r.t===1?.09:.08);
+  if(r.next<=0){r.q=ri(45,92);r.sales=Math.round(r.core*1.8+r.light*.09*(r.q/60));r.next=ri(3,5)}else{r.sales=Math.round(r.sales*.3);r.next--}
+ });
+ S.chart=[...S.rivals.map(r=>({name:r.name,sales:r.sales,fans:r.light+r.core})),{name:S.group.name,sales,fans:f.light+f.core,me:1}];
+ S.history.push({m:S.month,sales,fans:Math.round(f.light+f.core),money:S.money});
+ // ミッション1の期限（6か月目）
+ if(!S.debuted&&S.month===5&&!S.m1){S.m1="ng";S.trust=clamp(S.trust-45,0,100);S.money-=500e4;addLog(L,"ミッション1 失敗：6か月目までにデビューできなかった。予算を500万円削られた。","bad")}
+ const rep={month:S.month,lines:L,sales,ap:Math.round(ap)};
+ S.plan=[];S.month++;
+ // 終わりの判定
+ if(S.money<0)S.ended={ok:false,why:"お金が尽きた。事務所はグループの解散を決めた。"};
+ else if(S.trust<=0)S.ended={ok:false,why:"事務所からの評価がなくなった。グループは解散することになった。"};
+ else if(S.members.length<3)S.ended={ok:false,why:"メンバーが3人を切り、活動を続けられなくなった。"};
+ else if(S.month>=12){S.m2=S.total>=50000?"ok":"ng";
+  S.ended=S.m2==="ok"?{ok:true,why:`1年目の累計売上 ${num(S.total)} 枚。ミッション2 達成！ グループは2年目へ進む。`}:{ok:false,why:`1年目の累計売上は ${num(S.total)} 枚（目標 50,000枚）。ミッション2 失敗。グループは解散することになった。`}}
+ S.report=rep;return rep;
+}
+function rollEvent(S,L){
+ const ms=S.members,f=S.fans;if(!ms.length)return;
+ const risky=[...ms].sort((a,b)=>b.risk-a.risk)[0];
+ if(S.sns==="solo"&&R()<.10*risky.risk/40){f.light*=.88;S.trust=clamp(S.trust-8,0,100);addLog(L,`炎上：${risky.name}の個人SNSの投稿が批判を集めた。ファンが減った。`,"bad");return}
+ if(S.debuted&&R()<.03*risky.risk/40){f.light*=.9;f.core*=.9;S.trust=clamp(S.trust-15,0,100);addLog(L,`週刊誌：${risky.name}の熱愛が報じられた。熱いファンも離れた。`,"bad");return}
+ if(S.sns!=="quiet"&&R()<.12){const m=[...ms].sort((a,b)=>b.da+b.st-a.da-a.st)[0];f.aware+=200e3;addLog(L,`バズ：${m.name}のダンス動画がSNSで大きく広がった！ 認知が一気に増えた。`,"good");return}
+ const un=ms.filter(m=>m.dis>=60).sort((a,b)=>b.dis-a.dis);
+ if(un.length&&R()<.5){const m=un[0];
+  if(m.dis>=85&&R()<.4){S.members=ms.filter(x=>x!==m);if(S.center===m.id)S.center=null;S.front=S.front.filter(i=>i!==m.id);S.trust=clamp(S.trust-10,0,100);f.light*=.95;addLog(L,`脱退：${m.name}がグループを離れることになった。`,"bad")}
+  else addLog(L,`${m.name}が「もっと前に立ちたい」と運営に伝えてきた。（不満 ${Math.round(m.dis)}）`,"bad");return}
+ if(R()<.07){const m=pick(ms);m.sick=1;addLog(L,`${m.name}が体調を崩した。来月のレッスンは休む。`);return}
+ const g=ms.find(m=>m.gu>=75&&R()<.25);if(g){g.vo=clamp(g.vo+3,1,99);g.da=clamp(g.da+3,1,99);addLog(L,`${g.name}が毎晩自主練を続けている。歌とダンスが伸びた。`,"good")}
+}
+function yen(v){const s=v<0?"−":"";v=Math.abs(v);return s+(v>=1e8?(v/1e8).toFixed(2).replace(/\.?0+$/,"")+"億円":Math.round(v/1e4).toLocaleString("ja-JP")+"万円")}
+function num(v){return Math.round(v).toLocaleString("ja-JP")}
+function rank(S,key){return [...S.chart].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.me)+1}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+let S=null,sortK="id",modal=null;
+const KEY="idol-proto-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function best(){try{return JSON.parse(localStorage.getItem(KEY+"-best")||"null")}catch(e){return null}}
+function setBest(b){try{localStorage.setItem(KEY+"-best",JSON.stringify(b))}catch(e){}}
+
+function chips(){
+ if(!S||S.phase==="title"){$("chips").innerHTML="";return}
+ const c=[["予算",yen(S.money-(S.plan?planCost(S):0))],["事務所の評価",Math.round(S.trust)]];
+ if(S.members.length)c.unshift(["時期",`1年目 ${Math.min(S.month+1,12)}か月目`]);
+ if(S.group.name)c.unshift(["グループ",esc(S.group.name)]);
+ $("chips").innerHTML=c.map(([k,v])=>`<span class="chip">${k} <b>${v}</b></span>`).join("");
+}
+function statRows(c,keys){
+ return `<div class="stats">${keys.map(([k,l])=>{const e=est(c,k);
+  if(!e)return `<span>${l}</span><div class="bar"></div><span class="meta">？</span>`;
+  const exact=e[0]===e[1];
+  return `<span>${l}</span><div class="bar"><i class="${exact?"":"fog"}" style="left:${exact?0:e[0]}%;width:${exact?e[0]:e[1]-e[0]}%"></i></div><span>${exact?e[0]:e[0]+"〜"+e[1]}</span>`}).join("")}</div>`;
+}
+function candCard(c,sel,disabled){
+ const t=tagsOf(c);const gr=est(c,"gr");
+ return `<button class="card cand ${sel?"sel":""} ${disabled?"dis":""}" data-c="${c.id}" aria-pressed="${sel}">
+ <div class="row" style="justify-content:space-between"><span class="nm">${esc(c.name)}</span><span class="meta">${c.age}歳・${c.pref}</span></div>
+ <div class="meta">経歴：${c.exp}${gr?`　伸びしろ：${grade((gr[0]+gr[1])/2)}`:""}</div>
+ <div class="pr">「${c.pr}」</div>${statRows(c,SK)}
+ ${t.length?`<div class="tags">${t.map(([n,b])=>`<span class="tag ${b?"bad":""}">${n}</span>`).join("")}</div>`:""}
+ ${c.ep?`<div class="ep">${c.ep}</div>`:""}</button>`;
+}
+function sortVal(c){if(sortK==="id")return -c.id;const e=est(c,sortK);return e?(e[0]+e[1])/2:-1}
+function sortBar(){
+ const o=[["id","応募順"],["vi","ビジュアル"],["vo","歌"],["da","ダンス"],["st","スター性"]];
+ return `<div class="seg" style="margin:8px 0 12px">${o.map(([k,l])=>`<button data-sort="${k}" class="${sortK===k?"on":""}">${l}</button>`).join("")}</div>`;
+}
+const STAGES={aud1:{t:"一次審査（書類）",d:"写真とプロフィールだけで判断する。わかるのは、だいたいのビジュアルだけ。",min:8,max:16,next:"二次審査へ進める"},
+ aud2:{t:"二次審査（歌とダンス）",d:"歌とダンスを見た。能力がかなり見えてきた。合宿に呼ぶ子を選ぶ（合宿費 300万円）。",min:5,max:12,next:"合宿に呼ぶ"},
+ aud3:{t:"最終審査（合宿）",d:"1週間の合宿で、性格と伸びしろが見えた。メンバーを5〜10人選ぶ。人数が多いほど人気の幅は広がるが、運営費もかかる。",min:5,max:10,next:"この子たちでデビューする"}};
+
+function render(){
+ chips();const a=$("app");
+ if(!S||S.phase==="title"){a.innerHTML=titleView();return bind()}
+ if(STAGES[S.phase])a.innerHTML=audView();
+ else if(S.phase==="form")a.innerHTML=formView();
+ else if(S.phase==="month")a.innerHTML=S.ended?endView():monthView();
+ $("modal").innerHTML=modal?modalView():"";
+ bind();save();
+}
+function titleView(){
+ const b=best();
+ return `<div class="hero"><h2 class="big">0からアイドルグループを作る</h2>
+ <p>オーディションで原石を見抜き、5〜10人でデビュー。予算の中で、曲・広告・SNS・ライブ・テレビを決めていく。<br>ミッションを落とせば、グループは解散する。</p>
+ <div class="steps"><span>一次審査</span><span>二次審査</span><span>合宿</span><span>結成</span><span>デビュー</span><span>1年目</span></div>
+ <p><b>ミッション1</b>　6か月目までにデビューして、デビュー月に5,000枚<br><b>ミッション2</b>　1年目の累計売上 50,000枚（落とすと解散）</p></div>
+ ${b?`<p class="note">これまでの最高：1年目 累計 ${num(b.total)} 枚（${esc(b.name)}）</p>`:""}
+ <h3>まず、オーディションの告知をどう打つか（予算 5,000万円）</h3>
+ <div class="grid">${AD.map(x=>`<button class="card act" data-ad="${x.id}"><span class="nm">${x.n}</span><span class="c">${yen(x.cost)}</span><span class="meta">${x.d}</span></button>`).join("")}</div>
+ ${S&&S.phase!=="title"?"":""}`;
+}
+function audView(){
+ const st=STAGES[S.phase],pool=S.cands.filter(c=>S.phase==="aud1"||c.alive);
+ const list=[...pool].sort((x,y)=>sortVal(y)-sortVal(x));
+ const n=S.pass.length,ok=n>=st.min&&n<=st.max;
+ return `<h2>${st.t}</h2><p>${st.d}</p><p class="meta">候補 ${pool.length}人。${st.min}〜${st.max}人を選ぶ。カードを押して選ぶ。しま模様のバーは「この範囲のどこか」という意味。</p>
+ ${sortBar()}<div class="grid">${list.map(c=>candCard(c,S.pass.includes(c.id),!S.pass.includes(c.id)&&n>=st.max)).join("")}</div>
+ <div class="sticky"><span><b>${n}</b> / ${st.max}人</span><button class="btn" id="next" ${ok?"":"disabled"}>${st.next}</button></div>`;
+}
+function formView(){
+ return `<h2>結成</h2><p>${S.members.length}人のグループが生まれる。名前とコンセプトを決めよう。</p>
+ <div class="card" style="margin-bottom:12px"><label for="gname"><b>グループ名</b></label><br><input type="text" id="gname" maxlength="20" value="${esc(S.group.name)}" placeholder="例：きらめき前線"></div>
+ <div class="card"><b>コンセプト</b><p class="meta">曲の方向性と合うと、売れやすくなる。</p><div class="seg">${CONCEPTS.map(c=>`<button data-con="${c.id}" class="${S.group.concept===c.id?"on":""}">${c.n}</button>`).join("")}</div></div>
+ <h3 style="margin-top:18px">メンバー</h3><div class="grid">${S.members.map(c=>candCard(c,false,false)).join("")}</div>
+ <div class="sticky"><span class="meta">名前とコンセプトを決めると始まる</span><button class="btn" id="go" ${S.group.name.trim()&&S.group.concept?"":"disabled"}>活動を始める</button></div>`;
+}
+function memberMini(m){
+ const lead=m.id===S.center?"センター":S.front.includes(m.id)?"フロント":"";
+ return `<div class="card"><div class="row" style="justify-content:space-between"><span class="nm">${esc(m.name)}</span>${lead?`<span class="tag">${lead}</span>`:""}</div>
+ ${statRows(m,SK)}<div class="stats" style="margin-top:2px"><span>不満</span><div class="bar"><i style="left:0;width:${Math.round(m.dis)}%;background:${m.dis>=60?"var(--ng)":"var(--gold)"}"></i></div><span>${Math.round(m.dis)}</span></div>
+ <div class="tags">${tagsOf(m).map(([n,b])=>`<span class="tag ${b?"bad":""}">${n}</span>`).join("")}</div></div>`;
+}
+function chartTable(key,title,unit){
+ if(!S.chart.length)return "";
+ const rows=[...S.chart].sort((a,b)=>b[key]-a[key]);
+ return `<div class="card"><h3>${title}</h3><table><thead><tr><th class="n">位</th><th>グループ</th><th class="n">${unit}</th></tr></thead><tbody>
+ ${rows.map((r,i)=>`<tr class="${r.me?"me":""}"><td class="n">${i+1}</td><td>${esc(r.name)}</td><td class="n">${num(r[key])}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function monthView(){
+ const f=S.fans,left=S.money-planCost(S),slots=3-S.plan.length;
+ const dir=DIRS.find(d=>d.id===S.trend).n;
+ const acts=ACTS.map(a=>{
+  const inPlan=S.plan.some(p=>p.id===a.id);const ok=!a.req||a.req(S);const cost=a.id==="release"?a.cost:a.cost;
+  const can=inPlan||(ok&&slots>0&&left>=cost);
+  return `<button class="card act ${inPlan?"sel":""} ${can?"":"dis"}" data-act="${a.id}" ${can?"":"disabled"} aria-pressed="${inPlan}">
+  <span class="nm">${a.n}</span><span class="c">${a.id==="song"?"作家による":a.id==="release"?"150万円〜":a.cost?yen(a.cost):"0円"}</span>
+  <span class="meta">${ok?a.d:"条件："+a.why}</span></button>`}).join("");
+ const sp=S.song?`<p>制作中の曲：「${esc(S.song.title)}」 ${S.song.ready?`<b class="ok">できあがり</b>（手応え ${grade(S.song.q+S.song.nz*8)}）`:"来月できあがる"}</p>`:"";
+ return `<div class="kpi"><div><small>認知（知っている人）</small><b>${num(f.aware)}</b></div><div><small>ファン</small><b>${num(f.light)}</b></div>
+ <div><small>熱いファン</small><b>${num(f.core)}</b></div><div><small>グループの魅力</small><b>${Math.round(appeal(S))}</b></div><div><small>累計売上</small><b>${num(S.total)}枚</b></div></div>
+ <div class="card mis" style="margin-bottom:12px"><b>ミッション1</b>　6か月目までにデビュー、デビュー月に5,000枚：${S.m1==="ok"?'<span class="ok">達成</span>':S.m1==="ng"?'<span class="ng">失敗</span>':"挑戦中"}<br>
+ <b>ミッション2</b>　1年目の累計売上 50,000枚（いま ${num(S.total)}枚）：落とすと解散<br><span class="note">業界のうわさ：今年は「${dir}」が来そう。</span></div>
+ <h2>${S.month+1}か月目に何をする？</h2><p class="meta">行動は月に3つまで。残り <b>${slots}</b> 枠・使えるお金 <b>${yen(left)}</b>。月末に運営費 ${yen(OVER(S.members.length)+SNS[S.sns].cost)} がかかる。</p>
+ ${sp}<div class="grid">${acts}</div>
+ <h3 style="margin-top:18px">SNSの方針</h3><div class="seg">${Object.entries(SNS).map(([k,v])=>`<button data-sns="${k}" class="${S.sns===k?"on":""}">${v.n}${v.cost?"（月"+yen(v.cost)+"）":""}</button>`).join("")}</div><p class="meta">${SNS[S.sns].d}</p>
+ <h3 style="margin-top:18px">メンバー</h3><div class="grid">${S.members.map(memberMini).join("")}</div>
+ ${S.chart.length?`<h3 style="margin-top:18px">先月のランキング</h3><div class="grid">${chartTable("sales","シングル売上（先月）","枚")}${chartTable("fans","人気（ファン数）","人")}</div>`:""}
+ ${S.songs.length?`<h3 style="margin-top:18px">これまでのシングル</h3><div class="card scroll"><table><thead><tr><th>曲</th><th class="n">発売</th><th class="n">初月</th><th class="n">累計</th></tr></thead><tbody>${S.songs.map(s=>`<tr><td>「${esc(s.title)}」</td><td class="n">${s.rel+1}か月目</td><td class="n">${num(s.first)}</td><td class="n">${num(s.total)}</td></tr>`).join("")}</tbody></table></div>`:""}
+ <div class="sticky"><span class="meta">${S.plan.length?S.plan.map(p=>ACTS.find(a=>a.id===p.id).n).join("・"):"行動を選んでいない"}</span><button class="btn" id="advance">${S.month+1}か月目を進める</button></div>`;
+}
+function endView(){
+ const e=S.ended;
+ return `<div class="hero"><h2 class="big">${e.ok?"2年目へ！":"解散"}</h2><p>${e.why}</p>
+ <p>グループ「${esc(S.group.name)}」　累計売上 ${num(S.total)}枚　ファン ${num(S.fans.light+S.fans.core)}人</p></div>
+ ${S.chart.length?`<div class="grid">${chartTable("fans","最後の人気ランキング","人")}${chartTable("sales","最後の月のシングル売上","枚")}</div>`:""}
+ <p class="note" style="margin-top:14px">試作はここまで。候補者は毎回ちがう顔ぶれになる。</p>
+ <button class="btn" id="again">新しい候補者で、もう一度</button>`;
+}
+function modalView(){
+ if(modal.k==="report"){const r=S.report;
+  return `<div class="modal"><div class="sheet"><h2>${r.month+1}か月目の結果</h2><div class="log">${r.lines.map(l=>`<p class="${l.k==="good"?"ok":l.k==="bad"?"ng":""}">${esc(l.t)}</p>`).join("")}</div>
+  <p class="meta">今月の売上 ${num(r.sales)}枚・シングル売上ランキング ${rank(S,"sales")}位・人気ランキング ${rank(S,"fans")}位</p>
+  <button class="btn" id="close">${S.ended?"結果を見る":"次の月へ"}</button></div></div>`}
+ if(modal.k==="song"){
+  return `<div class="modal"><div class="sheet"><h2>新曲を作る</h2><h3>作詞作曲を誰に頼む？</h3>
+  <div class="grid">${WRITERS.map(w=>`<button class="card act ${modal.w===w.id?"sel":""}" data-w="${w.id}"><span class="nm">${w.n}</span><span class="c">${yen(w.cost)}</span><span class="meta">${w.d}</span></button>`).join("")}</div>
+  <h3 style="margin-top:14px">曲の方向性</h3><div class="seg">${DIRS.map(d=>`<button data-dir="${d.id}" class="${modal.dir===d.id?"on":""}">${d.n}</button>`).join("")}</div>
+  <p class="meta">コンセプト「${CONCEPTS.find(c=>c.id===S.group.concept).n}」に合う方向性だと売れやすい。</p>
+  <div class="row" style="margin-top:12px"><button class="btn" id="songok" ${modal.w&&modal.dir&&S.money-planCost(S)>=WRITERS.find(w=>w.id===modal.w).cost?"":"disabled"}>この内容で頼む</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
+ if(modal.k==="release"){const m=modal,cost=150e4+(m.mv?300e4:0)+(m.toku?100e4:0);
+  return `<div class="modal"><div class="sheet"><h2>「${esc(S.song.title)}」をリリース</h2>
+  <h3>センター</h3><p class="meta">センターは魅力に大きく効く。ほかの子の不満はたまる。</p>
+  <div class="seg">${S.members.map(x=>`<button data-cen="${x.id}" class="${m.center===x.id?"on":""}">${esc(x.name)}</button>`).join("")}</div>
+  <h3 style="margin-top:12px">フロント（2人まで）</h3><p class="meta">前に立つ子は不満が下がる。</p>
+  <div class="seg">${S.members.filter(x=>x.id!==m.center).map(x=>`<button data-fr="${x.id}" class="${m.front.includes(x.id)?"on":""}">${esc(x.name)}</button>`).join("")}</div>
+  <h3 style="margin-top:12px">つけるもの</h3><div class="seg"><button data-opt="mv" class="${m.mv?"on":""}">MVを作る（300万円）</button><button data-opt="toku" class="${m.toku?"on":""}">握手会の特典をつける（100万円）</button></div>
+  <p class="meta">握手会をつけると、熱いファンが1人で何枚も買う。</p>
+  <p>合計 <b>${yen(cost)}</b>（プレス・流通 150万円を含む）</p>
+  <div class="row"><button class="btn" id="relok" ${m.center&&S.money-planCost(S)>=cost?"":"disabled"}>これで発売する</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
+ return "";
+}
+function bind(){
+ document.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{S=newGame(b.dataset.ad);render();scrollTo(0,0)});
+ document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortK=b.dataset.sort;render()});
+ document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
+  if(!STAGES[S.phase])return;const id=+b.dataset.c,i=S.pass.indexOf(id);
+  if(i>=0)S.pass.splice(i,1);else if(S.pass.length<STAGES[S.phase].max)S.pass.push(id);render()});
+ const nx=$("next");if(nx)nx.onclick=()=>{
+  const keep=new Set(S.pass);
+  if(S.phase==="aud1"){S.cands.forEach(c=>{c.alive=keep.has(c.id);if(c.alive)c.lv=1});S.phase="aud2"}
+  else if(S.phase==="aud2"){S.money-=300e4;S.cands.forEach(c=>{c.alive=c.alive&&keep.has(c.id);if(c.alive){c.lv=2;c.ep=campEpisode(c)}});S.phase="aud3"}
+  else{S.members=S.cands.filter(c=>keep.has(c.id)).map(c=>({...c,lv:3,ep:""}));S.cands=[];S.phase="form"}
+  S.pass=[];sortK="id";render();scrollTo(0,0)};
+ const gn=$("gname");if(gn)gn.oninput=()=>{S.group.name=gn.value;const g=$("go");if(g)g.disabled=!(S.group.name.trim()&&S.group.concept);save()};
+ document.querySelectorAll("[data-con]").forEach(b=>b.onclick=()=>{S.group.concept=b.dataset.con;render()});
+ const go=$("go");if(go)go.onclick=()=>{S.group.name=S.group.name.trim();S.phase="month";render();scrollTo(0,0)};
+ document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+  const id=b.dataset.act,i=S.plan.findIndex(p=>p.id===id);
+  if(i>=0){S.plan.splice(i,1);return render()}
+  if(id==="song"){modal={k:"song"};return render()}
+  if(id==="release"){modal={k:"release",center:S.center&&S.members.some(m=>m.id===S.center)?S.center:null,front:[...S.front],mv:false,toku:true};return render()}
+  S.plan.push({id,cost:ACTS.find(a=>a.id===id).cost});render()});
+ document.querySelectorAll("[data-sns]").forEach(b=>b.onclick=()=>{S.sns=b.dataset.sns;render()});
+ const adv=$("advance");if(adv)adv.onclick=()=>{resolveMonth(S);modal={k:"report"};
+  if(S.ended){const b=best();if(!b||S.total>b.total)setBest({total:S.total,name:S.group.name})}render()};
+ const cl=$("close");if(cl)cl.onclick=()=>{modal=null;render();scrollTo(0,0)};
+ const ca=$("cancel");if(ca)ca.onclick=()=>{modal=null;render()};
+ document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{modal.w=b.dataset.w;render()});
+ document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{modal.dir=b.dataset.dir;render()});
+ const so=$("songok");if(so)so.onclick=()=>{S.plan.push({id:"song",cost:WRITERS.find(w=>w.id===modal.w).cost,w:modal.w,dir:modal.dir});modal=null;render()};
+ document.querySelectorAll("[data-cen]").forEach(b=>b.onclick=()=>{modal.center=+b.dataset.cen;modal.front=modal.front.filter(i=>i!==modal.center);render()});
+ document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const id=+b.dataset.fr,i=modal.front.indexOf(id);if(i>=0)modal.front.splice(i,1);else if(modal.front.length<2)modal.front.push(id);render()});
+ document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{modal[b.dataset.opt]=!modal[b.dataset.opt];render()});
+ const ro=$("relok");if(ro)ro.onclick=()=>{const m=modal;S.plan.push({id:"release",cost:150e4+(m.mv?300e4:0)+(m.toku?100e4:0),center:m.center,front:m.front,mv:m.mv,toku:m.toku});modal=null;render()};
+ const ag=$("again");if(ag)ag.onclick=()=>{S=null;modal=null;try{localStorage.removeItem(KEY)}catch(e){}render();scrollTo(0,0)};
+}
+function start(d){
+ if(d&&d.S)S=d.S;else{try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}}
+ if(d&&d.modal)modal=d.modal;
+ render();
+}
+const h=window.claude?.hot;
+h?.snapshot?.(()=>({S,modal}));
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
