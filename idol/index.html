@@ -78,6 +78,16 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .steps span{background:#ffffff1f;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700}
 .scroll{overflow-x:auto}
+.av{width:56px;height:56px;flex:none;border-radius:50%}
+.who{display:flex;gap:10px;align-items:center}
+.looks{font-size:12px;color:var(--sub)}
+.fit{font-size:12px;font-weight:900;color:var(--ok)}
+.feed{display:grid;gap:8px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.post .h{font-size:12px;color:var(--sub);display:flex;gap:6px;align-items:center}
+.post .h i{width:22px;height:22px;border-radius:50%;background:var(--line);display:inline-block}
+.post.good{border-left:4px solid var(--ok)}.post.bad{border-left:4px solid var(--ng)}
+.warn{border:2px solid var(--ng);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 @media (prefers-reduced-motion:no-preference){.card.sel{transition:box-shadow .2s}}
 </style>
 </head>
@@ -101,12 +111,19 @@ const EXP=[{n:"未経験",b:{},w:10},{n:"地下アイドル",b:{vo:8,da:8,st:6,r
 {n:"ダンススクール",b:{da:18},w:3},{n:"合唱部",b:{vo:18},w:3},{n:"ミスコン出場",b:{vi:15,st:4},w:1},{n:"読者モデル",b:{vi:12,risk:8},w:2},{n:"歌い手（ネット）",b:{vo:12,risk:6},w:2}];
 const SK=[["vi","ビジュアル"],["vo","歌"],["da","ダンス"],["ta","トーク"],["st","スター性"]];
 
+const HAIR=["黒髪ロング","黒髪ボブ","茶髪ミディアム","ショート","ポニーテール","ツインテール"];
+const VIBE=["清楚","王道かわいい","クール","元気","小悪魔","大人っぽい","ふんわり"];
+const FACE=["たぬき顔","きつね顔","童顔","美人系","塩顔"];
 const AD=[
  {id:"sns",n:"SNSで募集する",cost:50e4,num:30,q:0,aw:3000,d:"安い。応募は30人ほどで、原石は少なめ。"},
  {id:"mag",n:"雑誌とSNSで募集する",cost:200e4,num:44,q:8,aw:15000,d:"応募が増え、経験者も来る。"},
  {id:"tv",n:"深夜番組でオーディション企画",cost:800e4,num:60,q:15,aw:60000,d:"高い。応募の質が上がり、番組を見た人がデビュー前からグループを知る。"}];
-const CONCEPTS=[{id:"seiso",n:"清楚・王道",fav:["pop","ballad"]},{id:"cool",n:"クール・かっこいい",fav:["rock","edm"]},
- {id:"genki",n:"元気・かわいい",fav:["cute","pop"]},{id:"emo",n:"エモい・切ない",fav:["ballad","rock"]}];
+const CONCEPTS=[{id:"seiso",n:"清楚・王道",fav:["pop","ballad"],vibe:["清楚","王道かわいい"],hair:["黒髪ロング","黒髪ボブ"]},
+ {id:"cool",n:"クール・かっこいい",fav:["rock","edm"],vibe:["クール","大人っぽい"],hair:["ショート","黒髪ロング"]},
+ {id:"genki",n:"元気・かわいい",fav:["cute","pop"],vibe:["元気","王道かわいい","小悪魔"],hair:["ポニーテール","ツインテール"]},
+ {id:"emo",n:"エモい・切ない",fav:["ballad","rock"],vibe:["大人っぽい","ふんわり","清楚"],hair:["茶髪ミディアム","黒髪ボブ"]}];
+/* 見た目がコンセプトに合っているか（0〜2） */
+function lookFit(S,m){const c=CONCEPTS.find(x=>x.id===S.group.concept);if(!c)return 0;return (c.vibe.includes(m.vibe)?1.3:0)+(c.hair.includes(m.hair)?.7:0)}
 const DIRS=[{id:"pop",n:"王道アイドルポップ"},{id:"ballad",n:"切ないミディアムバラード"},{id:"rock",n:"エモいギターロック"},{id:"cute",n:"かわいい電波ソング"},{id:"edm",n:"クールなダンスEDM"}];
 const WRITERS=[{id:"new",n:"新人作家（コンペで発掘）",cost:80e4,lo:25,hi:82,d:"安いが、当たり外れが大きい。"},
  {id:"mid",n:"中堅の作家",cost:350e4,lo:48,hi:86,d:"安定して、そこそこ良い曲。"},
@@ -130,7 +147,7 @@ function genCands(num,q){
   const name=pick(SN)+" "+pick(GN);if(used.has(name))continue;used.add(name);
   const e=wpick(EXP),b=()=>clamp(Math.round(25+R()*45+q*R()+(R()<.08?20:0)),5,99);
   const c={id:out.length+1,name,age:ri(14,22),pref:pick(PREF),exp:e.n,vo:b(),da:b(),vi:b(),ta:b(),st:b(),
-   gu:ri(15,95),ha:ri(15,95),gr:ri(20,95),risk:ri(0,55),dis:0,lv:0,nz:{}};
+   gu:ri(15,95),ha:ri(15,95),gr:ri(20,95),risk:ri(0,55),dis:0,lv:0,nz:{},hair:pick(HAIR),vibe:pick(VIBE),face:pick(FACE),cen:0};
   for(const k in e.b)c[k]=clamp(c[k]+e.b[k],5,99);
   c.gr=clamp(c.gr+(18-c.age)*3,10,99);
   for(const k of ["vi","vo","da","ta","st","gr"])c.nz[k]=R()*2-1;
@@ -171,7 +188,8 @@ function appeal(S){
  const ms=S.members;if(!ms.length)return 0;
  const a=avg(ms.map(mscore)),c=ms.find(m=>m.id===S.center);
  const lead=c?mscore(c)*.2+c.st*.15:a*.35;
- return clamp(a*.65+lead+(ms.length-5)*1.2-avg(ms.map(m=>m.dis))/12,1,99);
+ const fit=avg(ms.map(m=>lookFit(S,m)))*3+(c?lookFit(S,c)*1.5:0);
+ return clamp(a*.65+lead+fit+(ms.length-5)*1.2-avg(ms.map(m=>m.dis))/12,1,99);
 }
 function newRivals(){
  return RIVALS.map(([name,t])=>{
@@ -184,7 +202,7 @@ function newGame(ad){
  return {phase:"aud1",ad,money:5000e4-a.cost,month:0,trust:100,cands:genCands(a.num,a.q),pass:[],members:[],
   group:{name:"",concept:""},fans:{aware:a.aw,light:0,core:0},sns:"quiet",center:null,front:[],
   song:null,songs:[],debuted:false,m1:null,m2:null,plan:[],rivals:newRivals(),chart:[],report:null,
-  trend:pick(DIRS).id,total:0,history:[],ended:null};
+  trend:pick(DIRS).id,total:0,history:[],ended:null,feed:[],loan:0,loanUsed:false,sponsor:false,rescued:false,grace:false,quiet:0};
 }
 const SNS={quiet:{n:"控えめ",cost:0,d:"公式アカウントだけ。安全。"},daily:{n:"毎日投稿",cost:30e4,d:"スタッフを付けて毎日発信。認知とファンが増えやすい。"},
  solo:{n:"メンバー個人のSNSを解禁",cost:30e4,d:"いちばん伸びるが、炎上することがある。"}};
@@ -202,16 +220,22 @@ const ACTS=[
  {id:"oneman",n:"ワンマンライブ",cost:300e4,d:"チケット収入。熱いファンが増え、事務所の評価も上がる。",req:S=>S.fans.core>=1500,why:"熱いファンが1,500人から"},
  {id:"tv",n:"深夜バラエティに出演",cost:0,d:"お金はかからない。トークがうまいほど効く。",req:S=>S.fans.aware>=80e3,why:"認知8万人から"},
  {id:"kanmuri",n:"地方局で冠番組",cost:700e4,d:"毎週の番組で、認知とファンが大きく増える。",req:S=>S.debuted,why:"デビュー後から"},
+ {id:"image",n:"イメージチェンジ",cost:80e4,d:"メンバー1人の髪型とキャラの方向を変える。コンセプトに合うと魅力が上がる。"},
+ {id:"goods",n:"グッズを作って売る",cost:100e4,d:"タオルやアクスタを売る。熱いファンが多いほど儲かる。",req:S=>S.fans.core>=100,why:"熱いファンが100人から"},
+ {id:"sponsor",n:"スポンサー契約を結ぶ",cost:0,d:"企業の広告に出る代わりに、毎月200万円入る。",req:S=>!S.sponsor&&S.fans.light+S.fans.core>=30e3,why:"ファン3万人から（1社だけ）"},
+ {id:"loan",n:"銀行から借りる",cost:-1500e4,d:"すぐ1,500万円入る。来月から20か月、毎月80万円ずつ返す。",req:S=>!S.loanUsed,why:"借りられるのは1回だけ"},
  {id:"song",n:"新曲を作る",cost:0,d:"作家と方向性を選ぶ。できあがりは来月。",req:S=>!S.song,why:"いま作っている曲がある"},
  {id:"release",n:"シングルをリリース",cost:150e4,d:"センターと特典を決めて発売する。",req:S=>S.song&&S.song.ready,why:"できあがった曲がない"}];
 function planCost(S){return S.plan.reduce((s,p)=>s+p.cost,0)}
 function addLog(L,t,k){L.push({t,k:k||""})}
 
 function resolveMonth(S){
- const L=[],ms=S.members,f=S.fans,ap0=appeal(S);let sales=0,income=0,rel=null;
+ const L=[],V=[],ms=S.members,f=S.fans,ap0=appeal(S);let sales=0,income=0,rel=null;
  S.money-=planCost(S);
  const over=OVER(ms.length)+SNS[S.sns].cost;S.money-=over;
  addLog(L,`運営費（給料・レッスン・スタッフ）として ${yen(over)} を払った。`);
+ if(S.loan>0&&!S.plan.some(p=>p.id==="loan")){S.money-=80e4;S.loan--;addLog(L,`借りたお金を 80万円 返した（残り ${S.loan} 回）。`)}
+ if(S.sponsor&&!S.plan.some(p=>p.id==="sponsor")){S.money+=200e4;addLog(L,"スポンサーから 200万円 入った。","good")}
  for(const p of S.plan){
   const a=ap0/60;
   switch(p.id){
@@ -219,17 +243,27 @@ function resolveMonth(S){
    case"camp":ms.forEach(m=>{m.ha=clamp(m.ha+5,1,99);m.dis=clamp(m.dis-22,0,100)});addLog(L,"合宿で、グループの仲が深まった。");break;
    case"web":f.aware+=40e3;addLog(L,"ネット広告で、認知が4万人ほど増えた。");break;
    case"vision":f.aware+=110e3;addLog(L,"街頭ビジョン広告で、認知が11万人ほど増えた。");break;
-   case"grav":{const m=[...ms].sort((x,y)=>y.vi-x.vi)[0];f.aware+=Math.round(25e3*m.vi/70);m.dis=clamp(m.dis-10,0,100);addLog(L,`${m.name}が雑誌のグラビアに載った。`);break}
+   case"grav":{const m=[...ms].sort((x,y)=>y.vi-x.vi)[0];f.aware+=Math.round(25e3*m.vi/70);m.dis=clamp(m.dis-10,0,100);addLog(L,`${m.name}が雑誌のグラビアに載った。`);voice(V,`${m.name}のグラビア、表紙にしてほしいレベル`,2);break}
    case"taiban":f.light+=500*a;f.core+=120*a;ms.forEach(m=>{m.vo+=.5;m.da+=.5});addLog(L,"対バンライブに出た。");break;
    case"free":f.aware+=15e3;f.light+=1500*a;addLog(L,"モールでフリーライブをした。");break;
-   case"cheki":{const v=Math.round(f.core*.5*1500);income+=v;f.core+=f.light*.02;addLog(L,`チェキ会で ${yen(v)} の売上。`);break}
-   case"oneman":{const seat=Math.round(Math.min(f.core*.7,6000));const v=seat*5000;income+=v;f.core*=1.1;S.trust=clamp(S.trust+5,0,100);ms.forEach(m=>{m.vo+=1;m.da+=1;m.st+=.5});addLog(L,`ワンマンライブに ${num(seat)} 人が来た。チケット収入 ${yen(v)}。`,"good");break}
-   case"tv":{const t=avg(ms.map(m=>m.ta));f.aware+=Math.round(60e3*t/60);f.light+=3000*t/60;const m=[...ms].sort((x,y)=>y.ta-x.ta)[0];addLog(L,`深夜バラエティに出た。${m.name}のトークがうけた。`);break}
+   case"cheki":{const v=Math.round(f.core*.5*1500);income+=v;f.core+=f.light*.02;addLog(L,`チェキ会で ${yen(v)} の売上。`);
+    {const m=[...ms].sort((x,y)=>y.ha+y.ta-x.ha-x.ta)[0];voice(V,pick([`${m.name}、チェキで名前を覚えててくれた…一生ついていく`,`チェキ会、${m.name}のレーン長すぎて2時間並んだ`]),2)}break}
+   case"oneman":{const seat=Math.round(Math.min(f.core*.7,6000));const v=seat*5000;income+=v;f.core*=1.1;S.trust=clamp(S.trust+5,0,100);ms.forEach(m=>{m.vo+=1;m.da+=1;m.st+=.5});addLog(L,`ワンマンライブに ${num(seat)} 人が来た。チケット収入 ${yen(v)}。`,"good");
+    {const m=pick(ms);voice(V,pick([`ワンマン最高だった。${m.name}が泣いてて、こっちも泣いた`,`${num(seat)}人の景色、${m.name}に見せられてよかった`,`ワンマン帰り。${m.name}の煽りで喉が終わった`]),3,"good")}break}
+   case"tv":{const t=avg(ms.map(m=>m.ta));f.aware+=Math.round(60e3*t/60);f.light+=3000*t/60;const m=[...ms].sort((x,y)=>y.ta-x.ta)[0];addLog(L,`深夜バラエティに出た。${m.name}のトークがうけた。`);voice(V,pick([`深夜番組の${m.name}おもしろすぎる。何のグループ？`,`たまたまテレビつけたら${m.name}って子がしゃべってて、気づいたら曲を検索してた`]),2,"good");break}
    case"kanmuri":f.aware+=200e3;f.light+=8000*a;addLog(L,"冠番組が始まった。");break;
    case"song":{const w=WRITERS.find(x=>x.id===p.w);
     S.song={title:pick(T1)+pick(T2),w:w.id,dir:p.dir,q:ri(w.lo,w.hi),ready:false,nz:R()*2-1};
     addLog(L,`${w.n}に「${DIRS.find(d=>d.id===p.dir).n}」を頼んだ。来月できあがる。`);break}
    case"release":rel=p;break;
+   case"image":{const m=ms.find(x=>x.id===p.mid);if(!m)break;const before=lookFit(S,m);m.hair=p.hair;m.vibe=p.vibe;m.dis=clamp(m.dis-5,0,100);const after=lookFit(S,m);
+    addLog(L,`${m.name}が「${p.hair}・${p.vibe}」にイメージチェンジした。`,after>before?"good":"");
+    if(after>before)voice(V,pick([`${m.name}の新しい髪型、天才では？`,`${m.name}、イメチェンしてから急に目が離せない`,`今の${m.name}、グループの雰囲気にぴったり`]),3,"good");
+    else if(after<before)voice(V,pick([`${m.name}、前の髪型のほうが好きだった…`,`${m.name}のイメチェン、ちょっと方向が違う気がする`]),3,"bad");
+    else voice(V,`${m.name}イメチェンした！ これはこれでかわいい`,2);break}
+   case"goods":{const v=Math.round(f.core*1500+f.light*25);income+=v;addLog(L,`グッズの売上 ${yen(v)}。`,"good");voice(V,"ペンライトとタオル買った。部屋が推し色になっていく",1);break}
+   case"sponsor":S.sponsor=true;addLog(L,"スポンサー契約を結んだ。来月から毎月200万円入る。","good");voice(V,"コンビニに広告出てた！ 写真撮りに行く",2,"good");break;
+   case"loan":S.loanUsed=true;S.loan=20;addLog(L,"銀行から1,500万円を借りた。来月から毎月80万円ずつ返す。");break;
   }
  }
  // 毎月の成長と不満
@@ -253,6 +287,16 @@ function resolveMonth(S){
   sales+=first;S.songs.push(s);S.song=null;
   const debut=!S.debuted;S.debuted=true;
   addLog(L,`${debut?"デビュー":"新曲"}シングル「${s.title}」を発売！ 今月 ${num(first)} 枚売れた。`,"good");
+  {const c=ms.find(m=>m.id===rel.center);
+   if(c){c.cen=(c.cen||0)+1;
+    if(c.cen>=3)voice(V,`また${c.name}センター？ ほかの子のセンターも見たい`,3,"bad");
+    else voice(V,pick([`センター${c.name}、待ってた！！`,`${c.name}がセンターの「${s.title}」、イントロから強い`]),3,"good");}
+   const bk=ms.filter(m=>m.id!==rel.center&&!rel.front.includes(m.id)).sort((x,y)=>mscore(y)-mscore(x))[0];
+   if(bk&&mscore(bk)>=60)voice(V,`なんで${bk.name}が後ろなの。運営わかってない`,3,"bad");
+   if(rel.toku)voice(V,pick(["握手券のために10枚積んだ。財布が先に尽きた","握手会の列で同じ人を3回見た。みんな積んでる"]),2);
+   if(rel.mv&&c)voice(V,`MVの${c.name}のアップ、何回でも見られる`,1);
+   const g=grade(eq);if(g==="S"||g==="A")voice(V,`「${s.title}」普通に名曲では？ 毎日聞いてる`,2,"good");else if(g==="D")voice(V,`正直、今回の曲はあまり刺さらなかった…`,2,"bad");
+   if(s.dir===S.trend)voice(V,"この系統の曲、今いちばん来てるやつ",1,"good");}
   if(eq>=82&&R()<.3){f.aware+=250e3;addLog(L,`「${s.title}」がSNSで話題に。認知が一気に増えた！`,"good")}
   if(debut){S.m1=first>=5000?"ok":"ng";
    if(S.m1==="ok")addLog(L,`ミッション1 達成：デビュー月 ${num(first)} 枚（目標 5,000枚）`,"good");
@@ -272,7 +316,16 @@ function resolveMonth(S){
  if(S.song&&!S.song.ready&&!S.plan.some(p=>p.id==="song")){S.song.ready=true;addLog(L,`新曲「${S.song.title}」ができあがった。手応えは ${grade(S.song.q+S.song.nz*8)}。`)}
  if(S.song&&S.plan.some(p=>p.id==="song")){} // 今月頼んだ曲は来月
  // 出来事
- rollEvent(S,L);
+ rollEvent(S,L,V);
+ // ファンの声（ほかに話題がないときも）
+ ms.filter(m=>m.dis>=55).slice(0,1).forEach(m=>voice(V,`${m.name}、最近ステージで元気ないように見える…運営ちゃんとして`,2,"bad"));
+ {const fitM=ms.find(m=>lookFit(S,m)>=2);if(fitM&&R()<.3)voice(V,`${fitM.name}のビジュアル、グループの雰囲気そのもの`,1,"good")}
+ if(S.sns==="quiet"&&S.debuted&&R()<.4)voice(V,"公式、もっと更新して…供給がほしい",1);
+ if(S.sns==="solo"&&R()<.4){const m=pick(ms);voice(V,`${m.name}の個人アカウント、毎日の自撮りがありがたい`,1,"good")}
+ if(!S.plan.length){S.quiet++;if(S.quiet>=2)voice(V,"最近動きがないけど、大丈夫？",2,"bad")}else S.quiet=0;
+ if(!V.length)voice(V,pick(["まだ知られてないのが不思議なグループ","今のうちに古参になっておく"]),0);
+ V.sort((a,b)=>b.p-a.p+(R()-.5));const vs=V.slice(0,5);vs.forEach(v=>v.m=S.month);
+ S.feed=[...vs,...(S.feed||[])].slice(0,30);
  // ライバル
  S.rivals.forEach(r=>{
   r.light*=1+(R()*.06-.02);r.core=r.light*(r.t===2?.1:r.t===1?.09:.08);
@@ -282,29 +335,34 @@ function resolveMonth(S){
  S.history.push({m:S.month,sales,fans:Math.round(f.light+f.core),money:S.money});
  // ミッション1の期限（6か月目）
  if(!S.debuted&&S.month===5&&!S.m1){S.m1="ng";S.trust=clamp(S.trust-45,0,100);S.money-=500e4;addLog(L,"ミッション1 失敗：6か月目までにデビューできなかった。予算を500万円削られた。","bad")}
- const rep={month:S.month,lines:L,sales,ap:Math.round(ap)};
+ const rep={month:S.month,lines:L,sales,ap:Math.round(ap),voices:vs};
  S.plan=[];S.month++;
  // 終わりの判定
+ const dl=S.grace?15:12;
+ if(S.money<0&&!S.rescued){S.rescued=true;S.money+=1500e4;S.trust=clamp(S.trust-20,0,100);addLog(L,"お金が尽きた。社長が頭を下げて、親会社から1,500万円を出してもらった（1回だけ）。事務所の評価が下がった。","bad")}
  if(S.money<0)S.ended={ok:false,why:"お金が尽きた。事務所はグループの解散を決めた。"};
  else if(S.trust<=0)S.ended={ok:false,why:"事務所からの評価がなくなった。グループは解散することになった。"};
  else if(S.members.length<3)S.ended={ok:false,why:"メンバーが3人を切り、活動を続けられなくなった。"};
- else if(S.month>=12){S.m2=S.total>=50000?"ok":"ng";
-  S.ended=S.m2==="ok"?{ok:true,why:`1年目の累計売上 ${num(S.total)} 枚。ミッション2 達成！ グループは2年目へ進む。`}:{ok:false,why:`1年目の累計売上は ${num(S.total)} 枚（目標 50,000枚）。ミッション2 失敗。グループは解散することになった。`}}
+ else if(S.total>=50000&&S.month>=12||S.month>=dl){S.m2=S.total>=50000?"ok":"ng";
+  if(S.m2==="ng"&&!S.grace&&S.trust>=50){S.grace=true;S.m2=null;S.money-=500e4;addLog(L,`ミッション2 に届かなかった（累計 ${num(S.total)} 枚）。でも事務所はこれまでの頑張りを見て、3か月だけ猶予をくれた。15か月目までに50,000枚。予算は500万円削られた。`,"bad")}
+  else S.ended=S.m2==="ok"?{ok:true,why:`累計売上 ${num(S.total)} 枚。ミッション2 達成！ グループは2年目へ進む。`}:{ok:false,why:`累計売上は ${num(S.total)} 枚（目標 50,000枚）。ミッション2 失敗。グループは解散することになった。`}}
  S.report=rep;return rep;
 }
-function rollEvent(S,L){
+function rollEvent(S,L,V){V=V||[];
  const ms=S.members,f=S.fans;if(!ms.length)return;
  const risky=[...ms].sort((a,b)=>b.risk-a.risk)[0];
- if(S.sns==="solo"&&R()<.10*risky.risk/40){f.light*=.88;S.trust=clamp(S.trust-8,0,100);addLog(L,`炎上：${risky.name}の個人SNSの投稿が批判を集めた。ファンが減った。`,"bad");return}
- if(S.debuted&&R()<.03*risky.risk/40){f.light*=.9;f.core*=.9;S.trust=clamp(S.trust-15,0,100);addLog(L,`週刊誌：${risky.name}の熱愛が報じられた。熱いファンも離れた。`,"bad");return}
- if(S.sns!=="quiet"&&R()<.12){const m=[...ms].sort((a,b)=>b.da+b.st-a.da-a.st)[0];f.aware+=200e3;addLog(L,`バズ：${m.name}のダンス動画がSNSで大きく広がった！ 認知が一気に増えた。`,"good");return}
+ if(S.sns==="solo"&&R()<.10*risky.risk/40){f.light*=.88;S.trust=clamp(S.trust-8,0,100);addLog(L,`炎上：${risky.name}の個人SNSの投稿が批判を集めた。ファンが減った。`,"bad");voice(V,`${risky.name}の投稿、さすがに擁護できない…個人SNSは早すぎたんじゃ`,4,"bad");return}
+ if(S.debuted&&R()<.03*risky.risk/40){f.light*=.9;f.core*=.9;S.trust=clamp(S.trust-15,0,100);addLog(L,`週刊誌：${risky.name}の熱愛が報じられた。熱いファンも離れた。`,"bad");voice(V,`信じてたのに。${risky.name}のために積んだCD、どうすればいいの`,4,"bad");voice(V,`${risky.name}を責めるより、運営がちゃんと守ってほしい`,3);return}
+ if(S.sns!=="quiet"&&R()<.12){const m=[...ms].sort((a,b)=>b.da+b.st-a.da-a.st)[0];f.aware+=200e3;addLog(L,`バズ：${m.name}のダンス動画がSNSで大きく広がった！ 認知が一気に増えた。`,"good");voice(V,`このダンス動画の子だれ？ ${m.name}？ 調べたらグループ全員かわいい`,4,"good");return}
  const un=ms.filter(m=>m.dis>=60).sort((a,b)=>b.dis-a.dis);
  if(un.length&&R()<.5){const m=un[0];
-  if(m.dis>=85&&R()<.4){S.members=ms.filter(x=>x!==m);if(S.center===m.id)S.center=null;S.front=S.front.filter(i=>i!==m.id);S.trust=clamp(S.trust-10,0,100);f.light*=.95;addLog(L,`脱退：${m.name}がグループを離れることになった。`,"bad")}
+  if(m.dis>=85&&R()<.4){S.members=ms.filter(x=>x!==m);if(S.center===m.id)S.center=null;S.front=S.front.filter(i=>i!==m.id);S.trust=clamp(S.trust-10,0,100);f.light*=.95;addLog(L,`脱退：${m.name}がグループを離れることになった。`,"bad");voice(V,`${m.name}の脱退、まだ受け止められない`,4,"bad")}
   else addLog(L,`${m.name}が「もっと前に立ちたい」と運営に伝えてきた。（不満 ${Math.round(m.dis)}）`,"bad");return}
  if(R()<.07){const m=pick(ms);m.sick=1;addLog(L,`${m.name}が体調を崩した。来月のレッスンは休む。`);return}
  const g=ms.find(m=>m.gu>=75&&R()<.25);if(g){g.vo=clamp(g.vo+3,1,99);g.da=clamp(g.da+3,1,99);addLog(L,`${g.name}が毎晩自主練を続けている。歌とダンスが伸びた。`,"good")}
 }
+function voice(V,t,p,k){V.push({t,p:p||0,k:k||"",who:pick(FANS)})}
+const FANS=["箱推しの会社員","遠征組","最近ハマった新規","古参ヲタ","推しが尊い大学生","在宅ファン","現場が生きがい","ママ友に布教中","チェキ帳3冊目","地方から応援"];
 function yen(v){const s=v<0?"−":"";v=Math.abs(v);return s+(v>=1e8?(v/1e8).toFixed(2).replace(/\.?0+$/,"")+"億円":Math.round(v/1e4).toLocaleString("ja-JP")+"万円")}
 function num(v){return Math.round(v).toLocaleString("ja-JP")}
 function rank(S,key){return [...S.chart].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.me)+1}
@@ -315,7 +373,7 @@ function rank(S,key){return [...S.chart].sort((a,b)=>b[key]-a[key]).findIndex(x=
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 let S=null,sortK="id",modal=null;
-const KEY="idol-proto-v1";
+const KEY="idol-proto-v2";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function best(){try{return JSON.parse(localStorage.getItem(KEY+"-best")||"null")}catch(e){return null}}
 function setBest(b){try{localStorage.setItem(KEY+"-best",JSON.stringify(b))}catch(e){}}
@@ -323,7 +381,7 @@ function setBest(b){try{localStorage.setItem(KEY+"-best",JSON.stringify(b))}catc
 function chips(){
  if(!S||S.phase==="title"){$("chips").innerHTML="";return}
  const c=[["予算",yen(S.money-(S.plan?planCost(S):0))],["事務所の評価",Math.round(S.trust)]];
- if(S.members.length)c.unshift(["時期",`1年目 ${Math.min(S.month+1,12)}か月目`]);
+ if(S.members.length)c.unshift(["時期",`${S.month+1}か月目`]);
  if(S.group.name)c.unshift(["グループ",esc(S.group.name)]);
  $("chips").innerHTML=c.map(([k,v])=>`<span class="chip">${k} <b>${v}</b></span>`).join("");
 }
@@ -333,10 +391,23 @@ function statRows(c,keys){
   const exact=e[0]===e[1];
   return `<span>${l}</span><div class="bar"><i class="${exact?"":"fog"}" style="left:${exact?0:e[0]}%;width:${exact?e[0]:e[1]-e[0]}%"></i></div><span>${exact?e[0]:e[0]+"〜"+e[1]}</span>`}).join("")}</div>`;
 }
+const HC={"黒髪ロング":"#1d1a22","黒髪ボブ":"#1d1a22","茶髪ミディアム":"#7a4a2a","ショート":"#3a2a22","ポニーテール":"#4a3020","ツインテール":"#2a1d1a"};
+const VC={"清楚":"#dfe9f7","王道かわいい":"#fde3f1","クール":"#d9dde6","元気":"#fff0c9","小悪魔":"#f4d6ee","大人っぽい":"#e8dccf","ふんわり":"#f6e6f0"};
+function avatar(m){
+ const h=HC[m.hair]||"#222",rx=m.face==="きつね顔"||m.face==="美人系"?11:13,ry=m.face==="童顔"?13:15;
+ const back={"黒髪ロング":`<path d="M14 26q0-16 14-16t14 16v22h-28z" fill="${h}"/>`,"茶髪ミディアム":`<path d="M15 26q0-15 13-15t13 15v14h-26z" fill="${h}"/>`,
+  "黒髪ボブ":`<path d="M15 27q0-16 13-16t13 16v9h-26z" fill="${h}"/>`,"ポニーテール":`<ellipse cx="42" cy="30" rx="5" ry="10" fill="${h}"/>`,
+  "ツインテール":`<ellipse cx="12" cy="34" rx="5" ry="10" fill="${h}"/><ellipse cx="44" cy="34" rx="5" ry="10" fill="${h}"/>`,"ショート":""}[m.hair]||"";
+ return `<svg class="av" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="${VC[m.vibe]||"#eee"}"/>${back}
+ <path d="M10 56q2-12 18-12t18 12z" fill="#e4007f" opacity=".75"/><ellipse cx="28" cy="29" rx="${rx}" ry="${ry}" fill="#f6dccb"/>
+ <path d="M${28-rx-1} 27q0-14 ${rx+1}-14t${rx+1} 14q-6-7-${rx+1}-6t-${rx+1} 6z" fill="${h}"/>
+ <circle cx="24" cy="31" r="1.4" fill="#3a2a2a"/><circle cx="32" cy="31" r="1.4" fill="#3a2a2a"/></svg>`;
+}
+function looksLine(m){return `<span class="looks">${m.hair}・${m.vibe}・${m.face}</span>`}
 function candCard(c,sel,disabled){
  const t=tagsOf(c);const gr=est(c,"gr");
  return `<button class="card cand ${sel?"sel":""} ${disabled?"dis":""}" data-c="${c.id}" aria-pressed="${sel}">
- <div class="row" style="justify-content:space-between"><span class="nm">${esc(c.name)}</span><span class="meta">${c.age}歳・${c.pref}</span></div>
+ <div class="who">${avatar(c)}<div style="flex:1"><div class="row" style="justify-content:space-between"><span class="nm">${esc(c.name)}</span><span class="meta">${c.age}歳・${c.pref}</span></div>${looksLine(c)}</div></div>
  <div class="meta">経歴：${c.exp}${gr?`　伸びしろ：${grade((gr[0]+gr[1])/2)}`:""}</div>
  <div class="pr">「${c.pr}」</div>${statRows(c,SK)}
  ${t.length?`<div class="tags">${t.map(([n,b])=>`<span class="tag ${b?"bad":""}">${n}</span>`).join("")}</div>`:""}
@@ -365,7 +436,7 @@ function titleView(){
  return `<div class="hero"><h2 class="big">0からアイドルグループを作る</h2>
  <p>オーディションで原石を見抜き、5〜10人でデビュー。予算の中で、曲・広告・SNS・ライブ・テレビを決めていく。<br>ミッションを落とせば、グループは解散する。</p>
  <div class="steps"><span>一次審査</span><span>二次審査</span><span>合宿</span><span>結成</span><span>デビュー</span><span>1年目</span></div>
- <p><b>ミッション1</b>　6か月目までにデビューして、デビュー月に5,000枚<br><b>ミッション2</b>　1年目の累計売上 50,000枚（落とすと解散）</p></div>
+ <p><b>ミッション1</b>　6か月目までにデビューして、デビュー月に5,000枚<br><b>ミッション2</b>　1年目の累計売上 50,000枚（落とすと解散。事務所の評価が50以上なら、1回だけ3か月の猶予）</p></div>
  ${b?`<p class="note">これまでの最高：1年目 累計 ${num(b.total)} 枚（${esc(b.name)}）</p>`:""}
  <h3>まず、オーディションの告知をどう打つか（予算 5,000万円）</h3>
  <div class="grid">${AD.map(x=>`<button class="card act" data-ad="${x.id}"><span class="nm">${x.n}</span><span class="c">${yen(x.cost)}</span><span class="meta">${x.d}</span></button>`).join("")}</div>
@@ -382,13 +453,15 @@ function audView(){
 function formView(){
  return `<h2>結成</h2><p>${S.members.length}人のグループが生まれる。名前とコンセプトを決めよう。</p>
  <div class="card" style="margin-bottom:12px"><label for="gname"><b>グループ名</b></label><br><input type="text" id="gname" maxlength="20" value="${esc(S.group.name)}" placeholder="例：きらめき前線"></div>
- <div class="card"><b>コンセプト</b><p class="meta">曲の方向性と合うと、売れやすくなる。</p><div class="seg">${CONCEPTS.map(c=>`<button data-con="${c.id}" class="${S.group.concept===c.id?"on":""}">${c.n}</button>`).join("")}</div></div>
+ <div class="card"><b>コンセプト</b><p class="meta">曲の方向性と、メンバーの見た目（髪型・キャラ）が合うと、売れやすくなる。</p><div class="seg">${CONCEPTS.map(c=>`<button data-con="${c.id}" class="${S.group.concept===c.id?"on":""}">${c.n}</button>`).join("")}</div></div>
+ ${S.group.concept?(()=>{const c=CONCEPTS.find(x=>x.id===S.group.concept);return `<p class="meta">合うキャラ：${c.vibe.join("・")}／合う髪型：${c.hair.join("・")}。合わない子は、あとで「イメージチェンジ」で変えられる。</p>`})():""}
  <h3 style="margin-top:18px">メンバー</h3><div class="grid">${S.members.map(c=>candCard(c,false,false)).join("")}</div>
  <div class="sticky"><span class="meta">名前とコンセプトを決めると始まる</span><button class="btn" id="go" ${S.group.name.trim()&&S.group.concept?"":"disabled"}>活動を始める</button></div>`;
 }
 function memberMini(m){
  const lead=m.id===S.center?"センター":S.front.includes(m.id)?"フロント":"";
- return `<div class="card"><div class="row" style="justify-content:space-between"><span class="nm">${esc(m.name)}</span>${lead?`<span class="tag">${lead}</span>`:""}</div>
+ const fit=lookFit(S,m);
+ return `<div class="card"><div class="who">${avatar(m)}<div style="flex:1"><div class="row" style="justify-content:space-between"><span class="nm">${esc(m.name)}</span>${lead?`<span class="tag">${lead}</span>`:""}</div>${looksLine(m)}<br><span class="${fit>=1.3?"fit":"looks"}">${fit>=2?"コンセプトにぴったり":fit>=1.3?"コンセプトに合う":fit>0?"髪型だけ合う":"コンセプトと合わない"}</span></div></div>
  ${statRows(m,SK)}<div class="stats" style="margin-top:2px"><span>不満</span><div class="bar"><i style="left:0;width:${Math.round(m.dis)}%;background:${m.dis>=60?"var(--ng)":"var(--gold)"}"></i></div><span>${Math.round(m.dis)}</span></div>
  <div class="tags">${tagsOf(m).map(([n,b])=>`<span class="tag ${b?"bad":""}">${n}</span>`).join("")}</div></div>`;
 }
@@ -405,20 +478,37 @@ function monthView(){
   const inPlan=S.plan.some(p=>p.id===a.id);const ok=!a.req||a.req(S);const cost=a.id==="release"?a.cost:a.cost;
   const can=inPlan||(ok&&slots>0&&left>=cost);
   return `<button class="card act ${inPlan?"sel":""} ${can?"":"dis"}" data-act="${a.id}" ${can?"":"disabled"} aria-pressed="${inPlan}">
-  <span class="nm">${a.n}</span><span class="c">${a.id==="song"?"作家による":a.id==="release"?"150万円〜":a.cost?yen(a.cost):"0円"}</span>
+  <span class="nm">${a.n}</span><span class="c">${a.id==="song"?"作家による":a.id==="release"?"150万円〜":a.cost<0?"＋"+yen(-a.cost):a.cost?yen(a.cost):"0円"}</span>
   <span class="meta">${ok?a.d:"条件："+a.why}</span></button>`}).join("");
  const sp=S.song?`<p>制作中の曲：「${esc(S.song.title)}」 ${S.song.ready?`<b class="ok">できあがり</b>（手応え ${grade(S.song.q+S.song.nz*8)}）`:"来月できあがる"}</p>`:"";
  return `<div class="kpi"><div><small>認知（知っている人）</small><b>${num(f.aware)}</b></div><div><small>ファン</small><b>${num(f.light)}</b></div>
  <div><small>熱いファン</small><b>${num(f.core)}</b></div><div><small>グループの魅力</small><b>${Math.round(appeal(S))}</b></div><div><small>累計売上</small><b>${num(S.total)}枚</b></div></div>
  <div class="card mis" style="margin-bottom:12px"><b>ミッション1</b>　6か月目までにデビュー、デビュー月に5,000枚：${S.m1==="ok"?'<span class="ok">達成</span>':S.m1==="ng"?'<span class="ng">失敗</span>':"挑戦中"}<br>
- <b>ミッション2</b>　1年目の累計売上 50,000枚（いま ${num(S.total)}枚）：落とすと解散<br><span class="note">業界のうわさ：今年は「${dir}」が来そう。</span></div>
+ <b>ミッション2</b>　${S.grace?"猶予つき：15か月目までに":"1年目の"}累計売上 50,000枚（いま ${num(S.total)}枚）：落とすと解散<br><span class="note">業界のうわさ：今年は「${dir}」が来そう。</span></div>
+ ${warnBox(left)}
  <h2>${S.month+1}か月目に何をする？</h2><p class="meta">行動は月に3つまで。残り <b>${slots}</b> 枠・使えるお金 <b>${yen(left)}</b>。月末に運営費 ${yen(OVER(S.members.length)+SNS[S.sns].cost)} がかかる。</p>
  ${sp}<div class="grid">${acts}</div>
  <h3 style="margin-top:18px">SNSの方針</h3><div class="seg">${Object.entries(SNS).map(([k,v])=>`<button data-sns="${k}" class="${S.sns===k?"on":""}">${v.n}${v.cost?"（月"+yen(v.cost)+"）":""}</button>`).join("")}</div><p class="meta">${SNS[S.sns].d}</p>
  <h3 style="margin-top:18px">メンバー</h3><div class="grid">${S.members.map(memberMini).join("")}</div>
+ ${S.feed&&S.feed.length?`<h3 style="margin-top:18px">ファンの声</h3><div class="feed">${S.feed.slice(0,8).map(postView).join("")}</div>`:""}
  ${S.chart.length?`<h3 style="margin-top:18px">先月のランキング</h3><div class="grid">${chartTable("sales","シングル売上（先月）","枚")}${chartTable("fans","人気（ファン数）","人")}</div>`:""}
  ${S.songs.length?`<h3 style="margin-top:18px">これまでのシングル</h3><div class="card scroll"><table><thead><tr><th>曲</th><th class="n">発売</th><th class="n">初月</th><th class="n">累計</th></tr></thead><tbody>${S.songs.map(s=>`<tr><td>「${esc(s.title)}」</td><td class="n">${s.rel+1}か月目</td><td class="n">${num(s.first)}</td><td class="n">${num(s.total)}</td></tr>`).join("")}</tbody></table></div>`:""}
  <div class="sticky"><span class="meta">${S.plan.length?S.plan.map(p=>ACTS.find(a=>a.id===p.id).n).join("・"):"行動を選んでいない"}</span><button class="btn" id="advance">${S.month+1}か月目を進める</button></div>`;
+}
+function postView(v){return `<div class="post ${v.k}"><div class="h"><i></i>${esc(v.who)}${v.m!=null?`・${v.m+1}か月目`:""}</div>${esc(v.t)}</div>`}
+function warnBox(left){
+ const need=OVER(S.members.length)+SNS[S.sns].cost+(S.loan>0?80e4:0);
+ if(left>=need*2)return "";
+ const tips=[];
+ if(S.fans.core>=200)tips.push("チェキ会・ワンマン・グッズは<b>収入</b>になる");
+ else tips.push("熱いファンが少ないうちは、対バンやフリーライブで少しずつ増やす");
+ if(!S.loanUsed)tips.push("「銀行から借りる」で、すぐ1,500万円入る（1回だけ）");
+ if(!S.sponsor&&S.fans.light+S.fans.core>=30e3)tips.push("スポンサー契約で、毎月200万円入る");
+ tips.push("SNSを「控えめ」にすると、月30万円浮く");
+ if(S.songs.length===0&&S.song&&S.song.ready)tips.push("できあがった曲を出すと、CDの売上が入る");
+ return `<div class="warn"><b class="ng">${left<need?"このままだと月末にお金が足りない":"お金が少なくなってきた"}</b>（月末の運営費 ${yen(need)}）<br>
+ <span class="meta">立て直し方：</span><ul style="margin:.3em 0 0;padding-left:1.2em">${tips.map(t=>`<li>${t}</li>`).join("")}</ul>
+ <p class="note">足りなくなっても、1回だけは親会社が助けてくれる（事務所の評価が下がる）。2回目は解散。</p></div>`;
 }
 function endView(){
  const e=S.ended;
@@ -432,6 +522,7 @@ function modalView(){
  if(modal.k==="report"){const r=S.report;
   return `<div class="modal"><div class="sheet"><h2>${r.month+1}か月目の結果</h2><div class="log">${r.lines.map(l=>`<p class="${l.k==="good"?"ok":l.k==="bad"?"ng":""}">${esc(l.t)}</p>`).join("")}</div>
   <p class="meta">今月の売上 ${num(r.sales)}枚・シングル売上ランキング ${rank(S,"sales")}位・人気ランキング ${rank(S,"fans")}位</p>
+  ${r.voices&&r.voices.length?`<h3>ファンの声</h3><div class="feed" style="margin-bottom:12px">${r.voices.map(postView).join("")}</div>`:""}
   <button class="btn" id="close">${S.ended?"結果を見る":"次の月へ"}</button></div></div>`}
  if(modal.k==="song"){
   return `<div class="modal"><div class="sheet"><h2>新曲を作る</h2><h3>作詞作曲を誰に頼む？</h3>
@@ -439,6 +530,13 @@ function modalView(){
   <h3 style="margin-top:14px">曲の方向性</h3><div class="seg">${DIRS.map(d=>`<button data-dir="${d.id}" class="${modal.dir===d.id?"on":""}">${d.n}</button>`).join("")}</div>
   <p class="meta">コンセプト「${CONCEPTS.find(c=>c.id===S.group.concept).n}」に合う方向性だと売れやすい。</p>
   <div class="row" style="margin-top:12px"><button class="btn" id="songok" ${modal.w&&modal.dir&&S.money-planCost(S)>=WRITERS.find(w=>w.id===modal.w).cost?"":"disabled"}>この内容で頼む</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
+ if(modal.k==="image"){const m=modal,mem=S.members.find(x=>x.id===m.mid),con=CONCEPTS.find(c=>c.id===S.group.concept);
+  return `<div class="modal"><div class="sheet"><h2>イメージチェンジ</h2><p class="meta">コンセプト「${con.n}」に合うのは、キャラ：${con.vibe.join("・")}／髪型：${con.hair.join("・")}</p>
+  <h3>だれを変える？</h3><div class="seg">${S.members.map(x=>`<button data-im="${x.id}" class="${m.mid===x.id?"on":""}">${esc(x.name)}</button>`).join("")}</div>
+  ${mem?`<div class="who" style="margin:12px 0">${avatar({...mem,hair:m.hair,vibe:m.vibe})}<div><b>${esc(mem.name)}</b><br><span class="looks">いま：${mem.hair}・${mem.vibe}</span><br><span class="looks">変更後：${m.hair}・${m.vibe}</span></div></div>
+  <h3>髪型</h3><div class="seg">${HAIR.map(h=>`<button data-hair="${h}" class="${m.hair===h?"on":""}">${h}${con.hair.includes(h)?" ◎":""}</button>`).join("")}</div>
+  <h3 style="margin-top:12px">キャラの方向</h3><div class="seg">${VIBE.map(v=>`<button data-vibe="${v}" class="${m.vibe===v?"on":""}">${v}${con.vibe.includes(v)?" ◎":""}</button>`).join("")}</div>`:""}
+  <div class="row" style="margin-top:12px"><button class="btn" id="imok" ${mem&&(m.hair!==mem.hair||m.vibe!==mem.vibe)&&S.money-planCost(S)>=80e4?"":"disabled"}>これで変える（80万円）</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
  if(modal.k==="release"){const m=modal,cost=150e4+(m.mv?300e4:0)+(m.toku?100e4:0);
   return `<div class="modal"><div class="sheet"><h2>「${esc(S.song.title)}」をリリース</h2>
   <h3>センター</h3><p class="meta">センターは魅力に大きく効く。ほかの子の不満はたまる。</p>
@@ -470,6 +568,7 @@ function bind(){
   const id=b.dataset.act,i=S.plan.findIndex(p=>p.id===id);
   if(i>=0){S.plan.splice(i,1);return render()}
   if(id==="song"){modal={k:"song"};return render()}
+  if(id==="image"){modal={k:"image"};return render()}
   if(id==="release"){modal={k:"release",center:S.center&&S.members.some(m=>m.id===S.center)?S.center:null,front:[...S.front],mv:false,toku:true};return render()}
   S.plan.push({id,cost:ACTS.find(a=>a.id===id).cost});render()});
  document.querySelectorAll("[data-sns]").forEach(b=>b.onclick=()=>{S.sns=b.dataset.sns;render()});
@@ -484,6 +583,10 @@ function bind(){
  document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const id=+b.dataset.fr,i=modal.front.indexOf(id);if(i>=0)modal.front.splice(i,1);else if(modal.front.length<2)modal.front.push(id);render()});
  document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{modal[b.dataset.opt]=!modal[b.dataset.opt];render()});
  const ro=$("relok");if(ro)ro.onclick=()=>{const m=modal;S.plan.push({id:"release",cost:150e4+(m.mv?300e4:0)+(m.toku?100e4:0),center:m.center,front:m.front,mv:m.mv,toku:m.toku});modal=null;render()};
+ document.querySelectorAll("[data-im]").forEach(b=>b.onclick=()=>{const x=S.members.find(m=>m.id===+b.dataset.im);modal.mid=x.id;modal.hair=x.hair;modal.vibe=x.vibe;render()});
+ document.querySelectorAll("[data-hair]").forEach(b=>b.onclick=()=>{modal.hair=b.dataset.hair;render()});
+ document.querySelectorAll("[data-vibe]").forEach(b=>b.onclick=()=>{modal.vibe=b.dataset.vibe;render()});
+ const im=$("imok");if(im)im.onclick=()=>{S.plan.push({id:"image",cost:80e4,mid:modal.mid,hair:modal.hair,vibe:modal.vibe});modal=null;render()};
  const ag=$("again");if(ag)ag.onclick=()=>{S=null;modal=null;try{localStorage.removeItem(KEY)}catch(e){}render();scrollTo(0,0)};
 }
 function start(d){
