@@ -92,6 +92,38 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .post .h i{width:22px;height:22px;border-radius:50%;background:var(--line);display:inline-block}
 .post.good{border-left:4px solid var(--ok)}.post.bad{border-left:4px solid var(--ng)}
 .warn{border:2px solid var(--ng);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.stage{position:relative;aspect-ratio:3/2.3;border-radius:14px;overflow:hidden;background:linear-gradient(#0b0820 0%,#1a1036 55%,#2a1840 62%,#120c1e 100%)}
+.stage .floor{position:absolute;left:0;right:0;top:58%;bottom:26%;background:linear-gradient(#3a2550,#1c1228)}
+.beam{position:absolute;top:-10%;width:30%;height:80%;background:linear-gradient(#fff6,#fff0);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);mix-blend-mode:screen;transform-origin:50% 0}
+.mem{position:absolute;transform:translateX(-50%);text-align:center;transition:transform .3s}
+.mem .fig{display:block;width:clamp(34px,9vw,54px);height:auto}
+.mem.back .fig{width:clamp(28px,7.5vw,44px);filter:brightness(.85)}
+.mem.sing{z-index:3}.mem.sing .fig{filter:drop-shadow(0 0 8px #fff8) brightness(1.15)}
+.mem .tagc{display:block;height:4px;border-radius:2px;margin:2px auto 0;width:70%}
+.crowd{position:absolute;left:0;right:0;bottom:0;height:26%;display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:2px 5px;padding:0 6px 6px}
+.pl{width:3px;height:12px;border-radius:2px;transform-origin:50% 100%}
+.pl.off{background:#ffffff14!important;box-shadow:none!important}
+.lyric{min-height:3.2em;margin:10px 0 6px;font-weight:900;font-size:17px}
+.lyric small{display:block;font-weight:700;font-size:12px;color:var(--sub)}
+.uta{display:grid;grid-template-columns:5em 1fr 3em;gap:4px 8px;font-size:13px;align-items:center}
+@media (prefers-reduced-motion:no-preference){
+ .mem .fig{animation:bob .47s ease-in-out infinite alternate}
+ .mv1 .fig{animation:sway .94s ease-in-out infinite alternate}
+ .mv2 .fig{animation:step .94s ease-in-out infinite alternate}
+ .arm{transform-box:fill-box;transform-origin:50% 0}
+ .arm.l{animation:al .94s ease-in-out infinite alternate}.arm.r{animation:ar .94s ease-in-out infinite alternate}
+ .mv1 .arm.l{animation-duration:1.88s}.mv1 .arm.r{animation-duration:1.88s;animation-delay:-.94s}
+ .mv2 .arm.l{animation-name:al2}.mv2 .arm.r{animation-name:ar2}
+ .pl{animation:pl .94s ease-in-out infinite alternate}
+ .beam{animation:beam 3.8s ease-in-out infinite alternate}
+}
+@keyframes bob{to{transform:translateY(-5%)}}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes step{from{transform:translateX(-12%)}to{transform:translateX(12%) translateY(-3%)}}
+@keyframes al{from{transform:rotate(10deg)}to{transform:rotate(150deg)}}@keyframes ar{from{transform:rotate(-10deg)}to{transform:rotate(-150deg)}}
+@keyframes al2{from{transform:rotate(60deg)}to{transform:rotate(100deg)}}@keyframes ar2{from{transform:rotate(-100deg)}to{transform:rotate(-60deg)}}
+@keyframes pl{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes beam{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
 @media (prefers-reduced-motion:no-preference){.card.sel{transition:box-shadow .2s}}
 </style>
 </head>
@@ -206,11 +238,16 @@ function newGame(ad){
  return {phase:"aud1",ad,money:5000e4-a.cost,month:0,trust:100,cands:genCands(a.num,a.q),pass:[],members:[],
   group:{name:"",concept:""},fans:{aware:a.aw,light:0,core:0},sns:"quiet",center:null,front:[],
   song:null,songs:[],debuted:false,m1:null,m2:null,plan:[],rivals:newRivals(),chart:[],report:null,
-  trend:pick(DIRS).id,total:0,history:[],ended:null,feed:[],loan:0,loanUsed:false,sponsor:false,rescued:false,grace:false,quiet:0};
+  trend:pick(DIRS).id,total:0,history:[],ended:null,feed:[],lessons:0,pendRel:null,pendLive:null,lastRel:-99,loan:0,loanUsed:false,sponsor:false,rescued:false,grace:false,quiet:0};
 }
 const SNS={quiet:{n:"控えめ",cost:0,d:"公式アカウントだけ。安全。"},daily:{n:"毎日投稿",cost:30e4,d:"スタッフを付けて毎日発信。認知とファンが増えやすい。"},
  solo:{n:"メンバー個人のSNSを解禁",cost:30e4,d:"いちばん伸びるが、炎上することがある。"}};
 const OVER=n=>50e4+18e4*n;
+const VENUES=[{id:"s",n:"小さなライブハウス",cap:200,cost:60e4,price:3000},{id:"m",n:"ライブハウス",cap:800,cost:200e4,price:4000},
+ {id:"l",n:"大型ライブハウス",cap:2500,cost:600e4,price:5000,req:S=>S.debuted,why:"デビュー後から"},{id:"h",n:"ホール",cap:5000,cost:1500e4,price:6000,req:S=>S.debuted&&S.fans.core>=1500,why:"デビュー後、熱いファン1,500人から"}];
+function perfQ(S){const ms=S.members;return clamp(avg(ms.map(m=>(m.vo+m.da)/2))*.7+avg(ms.map(m=>m.st))*.3-avg(ms.map(m=>m.dis))/10,1,99)}
+function relWhy(S){if(!S.song||!S.song.ready)return "できあがった曲がない";if(S.pendRel)return "発売待ちの曲がある";
+ if(S.month-S.lastRel<3)return `前の発売から3か月あける（${S.lastRel+4}か月目から）`;if(!S.debuted&&S.lessons<2)return `デビュー前にレッスンを2回以上（いま ${S.lessons}回）`;return ""}
 /* 毎月の行動 */
 const ACTS=[
  {id:"lesson",n:"レッスン強化",cost:100e4,d:"全員の歌とダンスが伸びる。伸びしろが大きい子ほど伸びる。"},
@@ -221,7 +258,7 @@ const ACTS=[
  {id:"taiban",n:"対バンライブに出る",cost:30e4,d:"ほかのグループのファンの前で歌う。安いが、少しずつ熱いファンが増える。"},
  {id:"free",n:"ショッピングモールでフリーライブ",cost:60e4,d:"通りがかりの人に知ってもらう。"},
  {id:"cheki",n:"チェキ会",cost:40e4,d:"熱いファンが増え、売上も入る。",req:S=>S.fans.core>=200,why:"熱いファンが200人から"},
- {id:"oneman",n:"ワンマンライブ",cost:300e4,d:"チケット収入。熱いファンが増え、事務所の評価も上がる。",req:S=>S.fans.core>=1500,why:"熱いファンが1,500人から"},
+ {id:"live",n:"ワンマンライブを予約する",cost:0,d:"会場を選んで、2か月後に開く。埋まれば評判が上がり、ガラガラだと評判が下がる。",req:S=>!S.pendLive,why:S=>`予約済み（${S.pendLive.at+1}か月目）`},
  {id:"tv",n:"深夜バラエティに出演",cost:0,d:"お金はかからない。トークがうまいほど効く。",req:S=>S.fans.aware>=80e3,why:"認知8万人から"},
  {id:"kanmuri",n:"地方局で冠番組",cost:700e4,d:"毎週の番組で、認知とファンが大きく増える。",req:S=>S.debuted,why:"デビュー後から"},
  {id:"image",n:"イメージチェンジ",cost:80e4,d:"メンバー1人の髪型とキャラの方向を変える。コンセプトに合うと魅力が上がる。"},
@@ -229,12 +266,14 @@ const ACTS=[
  {id:"sponsor",n:"スポンサー契約を結ぶ",cost:0,d:"企業の広告に出る代わりに、毎月200万円入る。",req:S=>!S.sponsor&&S.fans.light+S.fans.core>=30e3,why:"ファン3万人から（1社だけ）"},
  {id:"loan",n:"銀行から借りる",cost:-1500e4,d:"すぐ1,500万円入る。来月から20か月、毎月80万円ずつ返す。",req:S=>!S.loanUsed,why:"借りられるのは1回だけ"},
  {id:"song",n:"新曲を作る",cost:0,d:"作家と方向性を選ぶ。できあがりは来月。",req:S=>!S.song,why:"いま作っている曲がある"},
- {id:"release",n:"シングルをリリース",cost:150e4,d:"センターと特典を決めて発売する。",req:S=>S.song&&S.song.ready,why:"できあがった曲がない"}];
+ {id:"release",n:"シングルの発売を決める",cost:150e4,d:"センターと特典を決める。発売は2か月後。",req:S=>!relWhy(S),why:relWhy}];
 function planCost(S){return S.plan.reduce((s,p)=>s+p.cost,0)}
 function addLog(L,t,k){L.push({t,k:k||""})}
 
 function resolveMonth(S){
- const L=[],V=[],ms=S.members,f=S.fans,ap0=appeal(S);let sales=0,income=0,rel=null;
+ const L=[],V=[],ms=S.members,f=S.fans,ap0=appeal(S);let sales=0,income=0,rel=null,stage=null;
+ const PR={free:1,taiban:2,release:3,oneman:4},setStage=x=>{if(!stage||PR[x.kind]>PR[stage.kind])stage=x};
+ const nowSong=()=>S.songs.length?S.songs[S.songs.length-1].title:"カバー曲メドレー";
  S.money-=planCost(S);
  const over=OVER(ms.length)+SNS[S.sns].cost;S.money-=over;
  addLog(L,`運営費（給料・レッスン・スタッフ）として ${yen(over)} を払った。`);
@@ -243,13 +282,13 @@ function resolveMonth(S){
  for(const p of S.plan){
   const a=ap0/60;
   switch(p.id){
-   case"lesson":ms.forEach(m=>{if(m.sick)return;const g=1.5+m.gr/30;m.vo=clamp(m.vo+g,1,99);m.da=clamp(m.da+g,1,99)});addLog(L,"レッスンを強化した。歌とダンスが伸びた。");break;
+   case"lesson":ms.forEach(m=>{if(m.sick)return;const g=1.5+m.gr/30;m.vo=clamp(m.vo+g,1,99);m.da=clamp(m.da+g,1,99)});S.lessons++;addLog(L,"レッスンを強化した。歌とダンスが伸びた。");break;
    case"camp":ms.forEach(m=>{m.ha=clamp(m.ha+5,1,99);m.dis=clamp(m.dis-22,0,100)});addLog(L,"合宿で、グループの仲が深まった。");break;
    case"web":f.aware+=40e3;addLog(L,"ネット広告で、認知が4万人ほど増えた。");break;
    case"vision":f.aware+=110e3;addLog(L,"街頭ビジョン広告で、認知が11万人ほど増えた。");break;
    case"grav":{const m=[...ms].sort((x,y)=>y.vi-x.vi)[0];f.aware+=Math.round(25e3*m.vi/70);m.dis=clamp(m.dis-10,0,100);addLog(L,`${m.name}が雑誌のグラビアに載った。`);voice(V,`${m.name}のグラビア、表紙にしてほしいレベル`,2);break}
-   case"taiban":f.light+=500*a;f.core+=120*a;ms.forEach(m=>{m.vo+=.5;m.da+=.5});addLog(L,"対バンライブに出た。");break;
-   case"free":f.aware+=15e3;f.light+=1500*a;addLog(L,"モールでフリーライブをした。");break;
+   case"taiban":f.light+=500*a;f.core+=120*a;ms.forEach(m=>{m.vo+=.5;m.da+=.5});addLog(L,"対バンライブに出た。");setStage({kind:"taiban",venue:"対バンライブ（5組出演）",cap:300,seat:Math.round(Math.min(300,60+f.core*.15)),q:perfQ(S),song:nowSong()});break;
+   case"free":f.aware+=15e3;f.light+=1500*a;addLog(L,"モールでフリーライブをした。");setStage({kind:"free",venue:"ショッピングモールのフリーライブ",cap:400,seat:Math.round(Math.min(400,120+f.light*.01)),q:perfQ(S),song:nowSong()});break;
    case"cheki":{const v=Math.round(f.core*.5*1500);income+=v;f.core+=f.light*.02;addLog(L,`チェキ会で ${yen(v)} の売上。`);
     {const m=[...ms].sort((x,y)=>y.ha+y.ta-x.ha-x.ta)[0];voice(V,pick([`${m.name}、チェキで名前を覚えててくれた…一生ついていく`,`チェキ会、${m.name}のレーン長すぎて2時間並んだ`]),2)}break}
    case"oneman":{const seat=Math.round(Math.min(f.core*.7,6000));const v=seat*5000;income+=v;f.core*=1.1;S.trust=clamp(S.trust+5,0,100);ms.forEach(m=>{m.vo+=1;m.da+=1;m.st+=.5});addLog(L,`ワンマンライブに ${num(seat)} 人が来た。チケット収入 ${yen(v)}。`,"good");
@@ -259,7 +298,9 @@ function resolveMonth(S){
    case"song":{const w=WRITERS.find(x=>x.id===p.w);
     S.song={title:pick(T1)+pick(T2),w:w.id,dir:p.dir,q:ri(w.lo,w.hi),ready:false,nz:R()*2-1};
     addLog(L,`${w.n}に「${DIRS.find(d=>d.id===p.dir).n}」を頼んだ。来月できあがる。`);break}
-   case"release":rel=p;break;
+   case"release":{const sg=S.song;S.song=null;S.pendRel={...p,song:sg,at:S.month+2};
+    addLog(L,`「${sg.title}」の発売日が決まった。${S.month+3}か月目に発売。予約が始まった。`);voice(V,`${S.debuted?"新曲":"デビュー"}決定！？ 「${sg.title}」もう予約した`,2,"good");break}
+   case"live":{const v=VENUES.find(x=>x.id===p.v);S.pendLive={v:v.id,at:S.month+2};addLog(L,`${v.n}（${num(v.cap)}席）を${S.month+3}か月目に押さえた。チケット発売開始。`);voice(V,`ワンマン決定おめでとう！ ${num(v.cap)}席、埋めたい`,2);break}
    case"image":{const m=ms.find(x=>x.id===p.mid);if(!m)break;const before=lookFit(S,m);m.hair=p.hair;m.vibe=p.vibe;m.dis=clamp(m.dis-5,0,100);const after=lookFit(S,m);
     addLog(L,`${m.name}が「${p.hair}・${p.vibe}」にイメージチェンジした。`,after>before?"good":"");
     if(after>before)voice(V,pick([`${m.name}の新しい髪型、天才では？`,`${m.name}、イメチェンしてから急に目が離せない`,`今の${m.name}、グループの雰囲気にぴったり`]),3,"good");
@@ -279,8 +320,9 @@ function resolveMonth(S){
   for(const k of ["vo","da","vi","ta","st"])m[k]=clamp(m[k],1,99);
  });
  // リリース
+ if(S.pendRel&&S.pendRel.at===S.month){rel=S.pendRel;S.pendRel=null}
  if(rel){
-  const s=S.song;s.ready=false;S.center=rel.center;S.front=rel.front;
+  const s=rel.song;s.ready=false;S.center=rel.center;S.front=rel.front;
   const con=CONCEPTS.find(c=>c.id===S.group.concept);
   const fit=(con.fav.includes(s.dir)?1.15:.9)*(s.dir===S.trend?1.1:1);
   const eq=s.q*fit,ap=appeal(S);
@@ -288,7 +330,8 @@ function resolveMonth(S){
   if(rel.mv)first*=1.15;
   first=Math.round(first);
   s.first=first;s.total=first;s.rel=S.month;s.eq=Math.round(eq);s.last=first;s.center=rel.center;
-  sales+=first;S.songs.push(s);S.song=null;
+  sales+=first;S.songs.push(s);S.lastRel=S.month;
+  setStage({kind:"release",venue:"リリースイベント（ショッピングモール）",cap:600,seat:Math.round(Math.min(600,150+f.core*.5+f.light*.02)),q:perfQ(S),song:s.title});
   const debut=!S.debuted;S.debuted=true;
   addLog(L,`${debut?"デビュー":"新曲"}シングル「${s.title}」を発売！ 今月 ${num(first)} 枚売れた。`,"good");
   {const c=ms.find(m=>m.id===rel.center);
@@ -314,6 +357,14 @@ function resolveMonth(S){
  const conv=.004+(S.sns==="daily"?.002:S.sns==="solo"?.004:0)+(S.debuted?.003:0);
  const nl=f.aware*.035*(ap/60)/(1+f.light/400e3);
  f.light=f.light*.95+nl;f.core=f.core*.97+f.light*conv;f.aware*=.85;
+ if(S.pendLive&&S.pendLive.at===S.month){const v=VENUES.find(x=>x.id===S.pendLive.v);S.pendLive=null;
+  const q=perfQ(S),dem=f.core*.75+f.light*.025*(ap/60),seat=Math.round(Math.min(v.cap,dem)),fill=seat/v.cap,t=seat*v.price;
+  income+=t;f.core+=seat*.1*(q/60);f.light+=seat*.3;S.trust=clamp(S.trust+(fill>=.95?7:fill>=.7?3:fill>=.4?-3:-10),0,100);
+  ms.forEach(m=>{m.vo+=1;m.da+=1;m.st+=.7});
+  addLog(L,`${v.n}でワンマンライブ。${num(seat)}人／${num(v.cap)}席（${Math.round(fill*100)}%）。チケット収入 ${yen(t)}。`,fill>=.7?"good":fill<.4?"bad":"");
+  if(fill>=.95)voice(V,"チケット取れなかった…次はもっと大きい会場で！",3,"good");else if(fill<.4)voice(V,"正直ガラガラだった。メンバーががんばってたぶん、つらい…",4,"bad");
+  {const m=pick(ms);voice(V,pick([`ワンマン最高だった。${m.name}が泣いてて、こっちも泣いた`,`${num(seat)}人の景色、${m.name}に見せられてよかった`,`ワンマン帰り。${m.name}の煽りで喉が終わった`]),3,"good")}
+  setStage({kind:"oneman",venue:v.n,cap:v.cap,seat,q,song:nowSong()})}
  income+=sales*600+f.core*250;S.money+=income;S.total+=sales;
  if(income>0)addLog(L,`CD・グッズなどの収入 ${yen(income)}。`);
  // できあがった曲
@@ -339,7 +390,7 @@ function resolveMonth(S){
  S.history.push({m:S.month,sales,fans:Math.round(f.light+f.core),money:S.money});
  // ミッション1の期限（6か月目）
  if(!S.debuted&&S.month===5&&!S.m1){S.m1="ng";S.trust=clamp(S.trust-45,0,100);S.money-=500e4;addLog(L,"ミッション1 失敗：6か月目までにデビューできなかった。予算を500万円削られた。","bad")}
- const rep={month:S.month,lines:L,sales,ap:Math.round(ap),voices:vs};
+ const rep={month:S.month,lines:L,sales,ap:Math.round(ap),voices:vs,stage};
  S.plan=[];S.month++;
  // 終わりの判定
  const dl=S.grace?15:12;
@@ -347,9 +398,9 @@ function resolveMonth(S){
  if(S.money<0)S.ended={ok:false,why:"お金が尽きた。事務所はグループの解散を決めた。"};
  else if(S.trust<=0)S.ended={ok:false,why:"事務所からの評価がなくなった。グループは解散することになった。"};
  else if(S.members.length<3)S.ended={ok:false,why:"メンバーが3人を切り、活動を続けられなくなった。"};
- else if(S.total>=50000&&S.month>=12||S.month>=dl){S.m2=S.total>=50000?"ok":"ng";
-  if(S.m2==="ng"&&!S.grace&&S.trust>=50){S.grace=true;S.m2=null;S.money-=500e4;addLog(L,`ミッション2 に届かなかった（累計 ${num(S.total)} 枚）。でも事務所はこれまでの頑張りを見て、3か月だけ猶予をくれた。15か月目までに50,000枚。予算は500万円削られた。`,"bad")}
-  else S.ended=S.m2==="ok"?{ok:true,why:`累計売上 ${num(S.total)} 枚。ミッション2 達成！ グループは2年目へ進む。`}:{ok:false,why:`累計売上は ${num(S.total)} 枚（目標 50,000枚）。ミッション2 失敗。グループは解散することになった。`}}
+ else if(S.total>=40000&&S.month>=12||S.month>=dl){S.m2=S.total>=40000?"ok":"ng";
+  if(S.m2==="ng"&&!S.grace&&S.trust>=60&&S.total>=30000){S.grace=true;S.m2=null;S.money-=1000e4;addLog(L,`ミッション2 に届かなかった（累計 ${num(S.total)} 枚）。でも事務所はこれまでの頑張りを見て、3か月だけ猶予をくれた。15か月目までに40,000枚。予算は1,000万円削られた。`,"bad")}
+  else S.ended=S.m2==="ok"?{ok:true,why:`累計売上 ${num(S.total)} 枚。ミッション2 達成！ グループは2年目へ進む。`}:{ok:false,why:`累計売上は ${num(S.total)} 枚（目標 40,000枚）。ミッション2 失敗。グループは解散することになった。`}}
  S.report=rep;return rep;
 }
 function rollEvent(S,L,V){V=V||[];
@@ -377,7 +428,7 @@ function rank(S,key){return [...S.chart].sort((a,b)=>b[key]-a[key]).findIndex(x=
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 let S=null,sortK="id",modal=null;
-const KEY="idol-proto-v2";
+const KEY="idol-proto-v3";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function best(){try{return JSON.parse(localStorage.getItem(KEY+"-best")||"null")}catch(e){return null}}
 function setBest(b){try{localStorage.setItem(KEY+"-best",JSON.stringify(b))}catch(e){}}
@@ -441,12 +492,26 @@ function avatar(m,o={}){
  const body=c?`<path d="M8 122 Q10 89 40 86 L60 86 Q90 89 92 122Z" fill="${c.base}" stroke="${c.line}" stroke-width=".8"/><path d="M42 86 Q50 93 58 86Z" fill="${sk}"/><g transform="translate(0 -4)">${c.deco}</g>`
   :`<path d="M8 122 Q10 89 40 86 L60 86 Q90 89 92 122Z" fill="#fbfbfb" stroke="#dcdcdc" stroke-width=".8"/><path d="M42 86 Q50 93 58 86Z" fill="${sk}"/>
   <rect x="58" y="98" width="18" height="11" rx="1.5" fill="#fff" stroke="#bbb" stroke-width=".7"/><text x="67" y="106" font-size="6.5" text-anchor="middle" fill="#333" font-weight="700">${m.id}</text>`;
- return `<svg class="av ${o.cls||""}" viewBox="0 0 100 120" role="img" aria-label="${esc(m.name)}の写真"><rect width="100" height="120" fill="${bg[0]}"/><circle cx="30" cy="26" r="46" fill="${bg[1]}"/>
- ${back}<path d="M44.5 66 L44.5 86 Q50 91 55.5 86 L55.5 66Z" fill="${sk}"/><path d="M44.5 72 Q50 76 55.5 72 L55.5 70 Q50 74 44.5 70Z" fill="#000" opacity=".06"/>${body}
+ const inner=`${back}<path d="M44.5 66 L44.5 86 Q50 91 55.5 86 L55.5 66Z" fill="${sk}"/><path d="M44.5 72 Q50 76 55.5 72 L55.5 70 Q50 74 44.5 70Z" fill="#000" opacity=".06"/>${o.head?"":body}
  <ellipse cx="${50-w+.5}" cy="55" rx="2.6" ry="4.2" fill="${sk}"/><ellipse cx="${50+w-.5}" cy="55" rx="2.6" ry="4.2" fill="${sk}"/>
  <path d="${face}" fill="${sk}"/><ellipse cx="38.5" cy="61" rx="3.6" ry="2" fill="#f28c8c" opacity="${mood==="happy"?.45:.28}"/><ellipse cx="61.5" cy="61" rx="3.6" ry="2" fill="#f28c8c" opacity="${mood==="happy"?.45:.28}"/>
  ${eye(41,-1)}${eye(59,1)}${brow(41,-1)}${brow(59,1)}<path d="M50.6 58.6 q.9 1.6 -.8 2.1" fill="none" stroke="#c9917a" stroke-width=".9" stroke-linecap="round"/>${mouth}
- <path d="${front}" fill="${hc}"/>${strands}<path d="M33 29 Q50 22.5 67 29" fill="none" stroke="#fff" stroke-width="2.2" opacity=".18" stroke-linecap="round"/>${ties}${ac}</svg>`;
+ <path d="${front}" fill="${hc}"/>${strands}<path d="M33 29 Q50 22.5 67 29" fill="none" stroke="#fff" stroke-width="2.2" opacity=".18" stroke-linecap="round"/>${ties}${ac}`;
+ return o.head?inner:`<svg class="av ${o.cls||""}" viewBox="0 0 100 120" role="img" aria-label="${esc(m.name)}の写真"><rect width="100" height="120" fill="${bg[0]}"/><circle cx="30" cy="26" r="46" fill="${bg[1]}"/>${inner}</svg>`;
+}
+const FIGC={seiso:{top:"#ffffff",skirt:"#22305c",trim:"#d8304a"},cool:{top:"#1d1d24",skirt:"#26262f",trim:"#c9ccd6"},genki:{top:"#ff76b4",skirt:"#ff76b4",trim:"#ffe06a"},emo:{top:"#7a2140",skirt:"#5a1530",trim:"#ffffff"}};
+const MEMC=["#ff4d8d","#4da3ff","#ffd84d","#6be07a","#b98bff","#ff9d4d","#4de8e0","#f5f5f5","#ff6b6b","#c6f04d"];
+function figure(m,concept){
+ const sk=SKIN[m.skin??m.id%3],hc=(m.hair==="茶髪ミディアム"?BRN:BLK)[m.shade??m.id%3],c=FIGC[concept]||FIGC.seiso;
+ const hb=m.hair==="黒髪ロング"?`<path d="M13 36 Q12 62 16 74 L44 74 Q48 62 47 36Z" fill="${hc}"/>`:m.hair==="茶髪ミディアム"?`<path d="M14 36 Q13 52 16 60 L44 60 Q47 52 46 36Z" fill="${hc}"/>`:"";
+ return `<svg class="fig" viewBox="0 0 60 170" aria-hidden="true">${hb}
+ <svg x="11" y="0" width="38" height="57" viewBox="20 14 60 90">${avatar(m,{head:true,mood:"happy"})}</svg>
+ <rect x="24" y="98" width="5" height="60" rx="2.5" fill="${sk}"/><rect x="31" y="98" width="5" height="60" rx="2.5" fill="${sk}"/>
+ <ellipse cx="26" cy="160" rx="4.5" ry="2.6" fill="${c.trim==="#ffffff"?"#222":"#fff"}"/><ellipse cx="34" cy="160" rx="4.5" ry="2.6" fill="${c.trim==="#ffffff"?"#222":"#fff"}"/>
+ <path d="M23 76 L37 76 L47 101 Q30 106 13 101Z" fill="${c.skirt}"/><path d="M13 101 Q30 106 47 101" stroke="${c.trim}" stroke-width="1.6" fill="none"/>
+ <path d="M19 44 Q30 40 41 44 L38 78 L22 78Z" fill="${c.top}" stroke="#0002" stroke-width=".5"/><path d="M26 43 L30 50 L34 43" stroke="${c.trim}" stroke-width="1.5" fill="none"/>
+ <g class="arm l"><path d="M19.5 46 L13 88" stroke="${sk}" stroke-width="4.2" stroke-linecap="round"/><circle cx="19" cy="47" r="4" fill="${c.top}"/></g>
+ <g class="arm r"><path d="M40.5 46 L47 88" stroke="${sk}" stroke-width="4.2" stroke-linecap="round"/><circle cx="41" cy="47" r="4" fill="${c.top}"/></g></svg>`;
 }
 function looksLine(m){return `<span class="looks">${m.hair}・${m.vibe}・${m.face}</span>`}
 function candCard(c,sel,disabled){
@@ -481,7 +546,7 @@ function titleView(){
  return `<div class="hero"><h2 class="big">0からアイドルグループを作る</h2>
  <p>オーディションで原石を見抜き、5〜10人でデビュー。予算の中で、曲・広告・SNS・ライブ・テレビを決めていく。<br>ミッションを落とせば、グループは解散する。</p>
  <div class="steps"><span>一次審査</span><span>二次審査</span><span>合宿</span><span>結成</span><span>デビュー</span><span>1年目</span></div>
- <p><b>ミッション1</b>　6か月目までにデビューして、デビュー月に5,000枚<br><b>ミッション2</b>　1年目の累計売上 50,000枚（落とすと解散。事務所の評価が50以上なら、1回だけ3か月の猶予）</p></div>
+ <p class="meta" style="color:#fffc">本物の運営と同じく、準備には時間がかかる。デビュー前にはレッスンが2回以上必要。CDは発売を決めてから2か月後、ワンマンは会場を押さえてから2か月後。</p><p><b>ミッション1</b>　6か月目までにデビューして、デビュー月に5,000枚<br><b>ミッション2</b>　1年目の累計売上 40,000枚（落とすと解散。30,000枚以上で事務所の評価が60以上なら、1回だけ3か月の猶予）</p></div>
  ${b?`<p class="note">これまでの最高：1年目 累計 ${num(b.total)} 枚（${esc(b.name)}）</p>`:""}
  <h3>まず、オーディションの告知をどう打つか（予算 5,000万円）</h3>
  <div class="grid">${AD.map(x=>`<button class="card act" data-ad="${x.id}"><span class="nm">${x.n}</span><span class="c">${yen(x.cost)}</span><span class="meta">${x.d}</span></button>`).join("")}</div>
@@ -523,13 +588,14 @@ function monthView(){
   const inPlan=S.plan.some(p=>p.id===a.id);const ok=!a.req||a.req(S);const cost=a.id==="release"?a.cost:a.cost;
   const can=inPlan||(ok&&slots>0&&left>=cost);
   return `<button class="card act ${inPlan?"sel":""} ${can?"":"dis"}" data-act="${a.id}" ${can?"":"disabled"} aria-pressed="${inPlan}">
-  <span class="nm">${a.n}</span><span class="c">${a.id==="song"?"作家による":a.id==="release"?"150万円〜":a.cost<0?"＋"+yen(-a.cost):a.cost?yen(a.cost):"0円"}</span>
-  <span class="meta">${ok?a.d:"条件："+a.why}</span></button>`}).join("");
- const sp=S.song?`<p>制作中の曲：「${esc(S.song.title)}」 ${S.song.ready?`<b class="ok">できあがり</b>（手応え ${grade(S.song.q+S.song.nz*8)}）`:"来月できあがる"}</p>`:"";
+  <span class="nm">${a.n}</span><span class="c">${a.id==="song"?"作家による":a.id==="release"?"150万円〜":a.id==="live"?"会場による":a.cost<0?"＋"+yen(-a.cost):a.cost?yen(a.cost):"0円"}</span>
+  <span class="meta">${ok?a.d:"条件："+(typeof a.why==="function"?a.why(S):a.why)}</span></button>`}).join("");
+ const pend=(S.pendRel?`<p>発売予定：「${esc(S.pendRel.song.title)}」 <b>${S.pendRel.at+1}か月目</b>（センター ${esc(S.members.find(m=>m.id===S.pendRel.center)?.name||"")}）</p>`:"")+(S.pendLive?`<p>ワンマン予定：${VENUES.find(v=>v.id===S.pendLive.v).n} <b>${S.pendLive.at+1}か月目</b></p>`:"");
+ const sp=pend+(S.song?`<p>制作中の曲：「${esc(S.song.title)}」 ${S.song.ready?`<b class="ok">できあがり</b>（手応え ${grade(S.song.q+S.song.nz*8)}）`:"来月できあがる"}</p>`:"");
  return `${groupPhoto()}<div class="kpi"><div><small>認知（知っている人）</small><b>${num(f.aware)}</b></div><div><small>ファン</small><b>${num(f.light)}</b></div>
  <div><small>熱いファン</small><b>${num(f.core)}</b></div><div><small>グループの魅力</small><b>${Math.round(appeal(S))}</b></div><div><small>累計売上</small><b>${num(S.total)}枚</b></div></div>
  <div class="card mis" style="margin-bottom:12px"><b>ミッション1</b>　6か月目までにデビュー、デビュー月に5,000枚：${S.m1==="ok"?'<span class="ok">達成</span>':S.m1==="ng"?'<span class="ng">失敗</span>':"挑戦中"}<br>
- <b>ミッション2</b>　${S.grace?"猶予つき：15か月目までに":"1年目の"}累計売上 50,000枚（いま ${num(S.total)}枚）：落とすと解散<br><span class="note">業界のうわさ：今年は「${dir}」が来そう。</span></div>
+ <b>ミッション2</b>　${S.grace?"猶予つき：15か月目までに":"1年目の"}累計売上 40,000枚（いま ${num(S.total)}枚）：落とすと解散<br><span class="note">業界のうわさ：今年は「${dir}」が来そう。</span></div>
  ${warnBox(left)}
  <h2>${S.month+1}か月目に何をする？</h2><p class="meta">行動は月に3つまで。残り <b>${slots}</b> 枠・使えるお金 <b>${yen(left)}</b>。月末に運営費 ${yen(OVER(S.members.length)+SNS[S.sns].cost)} がかかる。</p>
  ${sp}<div class="grid">${acts}</div>
@@ -545,6 +611,59 @@ function groupPhoto(){
  const L=[],R=[];rest.forEach((m,i)=>(i%2?R:L).push(m));
  const order=[...L.reverse(),fr[0],c,fr[1],...R].filter(Boolean);
  return `<div class="card" style="margin-bottom:12px"><b>${esc(S.group.name)}</b> <span class="meta">${CONCEPTS.find(x=>x.id===S.group.concept).n}</span><div class="gp">${order.map(m=>`<figure class="${m===c?"c":""}">${avatar(m,{costume:S.group.concept,mood:m===c&&m.dis<60?"happy":""})}<figcaption>${esc(m.name.split(" ")[1])}${m===c?"<br><b>センター</b>":""}</figcaption></figure>`).join("")}</div></div>`;
+}
+const LY=["はじまりの鐘が鳴る","まだ名前もない夢を","この声が枯れるまで","きみに届けたいんだ","涙のあとで笑えたら","走り出した放課後","ずっと隣にいてよ","今日がはじまりの日"];
+function utawari(ms,cen,fr){const w=ms.map(m=>m.id===cen?3.2:fr.includes(m.id)?2:1+m.vo/100);const t=w.reduce((a,b)=>a+b,0);return ms.map((m,i)=>({m,p:w[i]/t}))}
+function stageLines(st){
+ const ms=S.members,c=ms.find(m=>m.id===S.center)||[...ms].sort((a,b)=>b.st-a.st)[0],fr=ms.filter(m=>S.front.includes(m.id));
+ const order=[c,fr[0]||ms[1],fr[1]||ms[2],null,...ms.filter(m=>m!==c&&!fr.includes(m)),c,null].filter((x,i,a)=>x!==undefined);
+ const out=[];let li=0;
+ for(const m of order){const t=LY[li++%LY.length];out.push(m?{ids:[m.id],who:m.name,t}:{ids:ms.map(x=>x.id),who:"全員",t:`「${st.song}」！`})}
+ const ev=[];const weak=[...ms].sort((a,b)=>a.da-b.da)[0],voc=[...ms].sort((a,b)=>b.vo-a.vo)[0];
+ if(weak.da<48)ev.push({ids:[weak.id],who:"",t:`（${weak.name}、振りが一瞬遅れた）`});
+ if(voc.vo>=72)ev.push({ids:[voc.id],who:voc.name,t:"ソロパート、会場が息をのんだ"});
+ if(c.st>=70)ev.push({ids:[c.id],who:"",t:`（センター${c.name}の視線に、客席が沸いた）`});
+ ev.forEach((e,i)=>out.splice(2+i*3,0,e));return out.slice(0,12);
+}
+function stageView(st){
+ const ms=S.members,c=ms.find(m=>m.id===S.center),fr=ms.filter(m=>S.front.includes(m.id));
+ const front=[fr[0],c,fr[1]].filter(Boolean),back=ms.filter(m=>!front.includes(m));
+ const fill=st.seat/st.cap,N=96,lit=Math.round(N*Math.min(1,fill)),colors=ms.map((m,i)=>MEMC[i%MEMC.length]);
+ const pos=(arr,y,cls)=>arr.map((m,i)=>`<div class="mem ${cls} mv${(m.id)%3}" data-mem="${m.id}" style="left:${(i+1)/(arr.length+1)*100}%;top:${y}%">${figure(m,S.group.concept)}<span class="tagc" style="background:${colors[ms.indexOf(m)]}"></span></div>`).join("");
+ const pls=[...Array(N)].map((_,i)=>{const col=i%3===0&&c?colors[ms.indexOf(c)]:colors[i%colors.length];return `<span class="pl ${i<lit?"":"off"}" style="background:${col};box-shadow:0 0 6px ${col};animation-delay:${-(i%7)*.13}s"></span>`}).sort(()=>Math.random()-.5).join("");
+ const q=st.q,ev=q>=72?"圧巻のステージ。客席の熱が最後まで落ちなかった。":q>=58?"いいステージ。最後の曲で大きな拍手が起きた。":q>=45?"まだ荒削り。それでも前のほうの客は、ずっと声を出していた。":"練習不足が目立った。拍手はまばらだった。";
+ const uw=utawari(ms,S.center,S.front);
+ return `<div class="modal"><div class="sheet"><h2>${esc(st.venue)}</h2><p class="meta">${num(st.seat)}人／${num(st.cap)}人・曲「${esc(st.song)}」・パフォーマンス ${grade(q)}</p>
+ <div class="stage" id="stage"><div class="floor"></div><div class="beam" style="left:5%"></div><div class="beam" style="left:65%;animation-delay:-1.9s"></div><div class="beam" style="left:35%;animation-delay:-.9s;opacity:.6"></div>
+ ${pos(back,22,"back")}${pos(front,30,"front")}<div class="crowd">${pls}</div></div>
+ <div class="lyric" id="lyric"><small>ステージが始まる…</small></div>
+ <div class="row"><button class="btn ghost" id="sound">♪ 音を出す</button><button class="btn" id="stageback">結果に戻る</button></div>
+ <details style="margin-top:12px"><summary>歌割り（この曲で歌う量）</summary><div class="uta" style="margin-top:8px">${uw.map(u=>`<span>${esc(u.m.name.split(" ")[1])}</span><div class="bar"><i style="left:0;width:${Math.round(u.p*100*2.2)}%;background:${colors[ms.indexOf(u.m)]}"></i></div><span>${Math.round(u.p*100)}%</span>`).join("")}</div>
+ <p class="note">センターとフロントほど多く歌う。歌が上手い子も少し多め。</p></details>
+ <p class="note" id="stageend" hidden>${ev}</p></div></div>`;
+}
+let stTimer=null,ac=null,acTimer=null;
+function stopStage(){clearInterval(stTimer);stTimer=null;clearInterval(acTimer);acTimer=null;if(ac){ac.close();ac=null}}
+function runStage(){
+ stopStage();const st=S.report.stage,lines=stageLines(st);let i=0;
+ const step=()=>{const ly=$("lyric");if(!ly)return stopStage();
+  document.querySelectorAll(".mem").forEach(e=>e.classList.remove("sing"));
+  if(i>=lines.length){ly.innerHTML=`<small>終演</small>${esc($("stageend").textContent)}`;clearInterval(stTimer);return}
+  const l=lines[i++];l.ids.forEach(id=>{const e=document.querySelector(`[data-mem="${id}"]`);if(e)e.classList.add("sing")});
+  ly.innerHTML=`<small>${esc(l.who)}</small>${l.who?"♪ ":""}${esc(l.t)}`};
+ step();stTimer=setInterval(step,1880);
+}
+function music(){
+ if(ac){stopStage();runStage();return}
+ ac=new (window.AudioContext||window.webkitAudioContext)();const bpm=128,b=60/bpm;let n=0,t0=ac.currentTime+.05;
+ const prog=[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],hz=m=>440*2**((m-69)/12);
+ const kick=t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)};
+ const hat=t=>{const len=ac.sampleRate*.04,bf=ac.createBuffer(1,len,ac.sampleRate),d=bf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type="highpass";f.frequency.value=7000;g.gain.value=.12;s.buffer=bf;s.connect(f).connect(g).connect(ac.destination);s.start(t)};
+ const chord=(t,notes)=>notes.forEach(m=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=hz(m);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+b*.9);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+b)});
+ const mel=[72,74,76,79,76,74,72,74,71,72,74,76,72,69,71,72],lead=(t,m)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=hz(m);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+b*.95);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+b)};
+ const sched=()=>{while(t0<ac.currentTime+.4){kick(t0);hat(t0+b/2);if(n%2===0)chord(t0+b/2,prog[Math.floor(n/4)%4]);lead(t0,mel[n%16]);t0+=b;n++}};
+ sched();acTimer=setInterval(sched,100);stopStage();runStage();
+ const sb=$("sound");if(sb)sb.textContent="♪ 鳴っています";
 }
 function postView(v){return `<div class="post ${v.k}"><div class="h"><i></i>${esc(v.who)}${v.m!=null?`・${v.m+1}か月目`:""}</div>${esc(v.t)}</div>`}
 function warnBox(left){
@@ -574,7 +693,13 @@ function modalView(){
   return `<div class="modal"><div class="sheet"><h2>${r.month+1}か月目の結果</h2><div class="log">${r.lines.map(l=>`<p class="${l.k==="good"?"ok":l.k==="bad"?"ng":""}">${esc(l.t)}</p>`).join("")}</div>
   <p class="meta">今月の売上 ${num(r.sales)}枚・シングル売上ランキング ${rank(S,"sales")}位・人気ランキング ${rank(S,"fans")}位</p>
   ${r.voices&&r.voices.length?`<h3>ファンの声</h3><div class="feed" style="margin-bottom:12px">${r.voices.map(postView).join("")}</div>`:""}
-  <button class="btn" id="close">${S.ended?"結果を見る":"次の月へ"}</button></div></div>`}
+  <div class="row">${r.stage?`<button class="btn" id="watch">ステージを見る</button>`:""}<button class="btn ${r.stage?"ghost":""}" id="close">${S.ended?"結果を見る":"次の月へ"}</button></div></div></div>`}
+ if(modal.k==="stage")return stageView(S.report.stage);
+ if(modal.k==="live"){const est=S.fans.core*.75+S.fans.light*.02;
+  return `<div class="modal"><div class="sheet"><h2>ワンマンライブの会場</h2><p class="meta">ライブは2か月後。それまでにファンが増えれば、もっと埋まる。いまの熱いファン ${num(S.fans.core)}人・ファン ${num(S.fans.light)}人。</p>
+  <div class="grid">${VENUES.map(v=>{const ok=!v.req||v.req(S),r=est/v.cap,g=r>=1?"埋まりそう":r>=.6?"7割くらい？":r>=.35?"半分くらい？":"かなり厳しい";
+   return `<button class="card act ${modal.v===v.id?"sel":""} ${ok?"":"dis"}" data-venue="${v.id}" ${ok?"":"disabled"}><span class="nm">${v.n}（${num(v.cap)}席）</span><span class="c">${yen(v.cost)}</span><span class="meta">${ok?`チケット ${num(v.price)}円・満席なら ${yen(v.cap*v.price)}。<br>スタッフの見込み：<b>${g}</b>`:"条件："+v.why}</span></button>`}).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="liveok" ${modal.v&&S.money-planCost(S)>=VENUES.find(v=>v.id===modal.v).cost?"":"disabled"}>この会場を押さえる</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
  if(modal.k==="song"){
   return `<div class="modal"><div class="sheet"><h2>新曲を作る</h2><h3>作詞作曲を誰に頼む？</h3>
   <div class="grid">${WRITERS.map(w=>`<button class="card act ${modal.w===w.id?"sel":""}" data-w="${w.id}"><span class="nm">${w.n}</span><span class="c">${yen(w.cost)}</span><span class="meta">${w.d}</span></button>`).join("")}</div>
@@ -589,14 +714,14 @@ function modalView(){
   <h3 style="margin-top:12px">キャラの方向</h3><div class="seg">${VIBE.map(v=>`<button data-vibe="${v}" class="${m.vibe===v?"on":""}">${v}${con.vibe.includes(v)?" ◎":""}</button>`).join("")}</div>`:""}
   <div class="row" style="margin-top:12px"><button class="btn" id="imok" ${mem&&(m.hair!==mem.hair||m.vibe!==mem.vibe)&&S.money-planCost(S)>=80e4?"":"disabled"}>これで変える（80万円）</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
  if(modal.k==="release"){const m=modal,cost=150e4+(m.mv?300e4:0)+(m.toku?100e4:0);
-  return `<div class="modal"><div class="sheet"><h2>「${esc(S.song.title)}」をリリース</h2>
+  return `<div class="modal"><div class="sheet"><h2>「${esc(S.song.title)}」の発売を決める</h2>
   <h3>センター</h3><p class="meta">センターは魅力に大きく効く。ほかの子の不満はたまる。</p>
   <div class="seg">${S.members.map(x=>`<button data-cen="${x.id}" class="${m.center===x.id?"on":""}">${esc(x.name)}</button>`).join("")}</div>
   <h3 style="margin-top:12px">フロント（2人まで）</h3><p class="meta">前に立つ子は不満が下がる。</p>
   <div class="seg">${S.members.filter(x=>x.id!==m.center).map(x=>`<button data-fr="${x.id}" class="${m.front.includes(x.id)?"on":""}">${esc(x.name)}</button>`).join("")}</div>
   <h3 style="margin-top:12px">つけるもの</h3><div class="seg"><button data-opt="mv" class="${m.mv?"on":""}">MVを作る（300万円）</button><button data-opt="toku" class="${m.toku?"on":""}">握手会の特典をつける（100万円）</button></div>
   <p class="meta">握手会をつけると、熱いファンが1人で何枚も買う。</p>
-  <p>合計 <b>${yen(cost)}</b>（プレス・流通 150万円を含む）</p>
+  <p>合計 <b>${yen(cost)}</b>（プレス・流通 150万円を含む）。<b>発売は2か月後（${S.month+3}か月目）</b>。</p>
   <div class="row"><button class="btn" id="relok" ${m.center&&S.money-planCost(S)>=cost?"":"disabled"}>これで発売する</button><button class="btn ghost" id="cancel">やめる</button></div></div></div>`}
  return "";
 }
@@ -620,12 +745,18 @@ function bind(){
   if(i>=0){S.plan.splice(i,1);return render()}
   if(id==="song"){modal={k:"song"};return render()}
   if(id==="image"){modal={k:"image"};return render()}
+  if(id==="live"){modal={k:"live"};return render()}
   if(id==="release"){modal={k:"release",center:S.center&&S.members.some(m=>m.id===S.center)?S.center:null,front:[...S.front],mv:false,toku:true};return render()}
   S.plan.push({id,cost:ACTS.find(a=>a.id===id).cost});render()});
  document.querySelectorAll("[data-sns]").forEach(b=>b.onclick=()=>{S.sns=b.dataset.sns;render()});
  const adv=$("advance");if(adv)adv.onclick=()=>{resolveMonth(S);modal={k:"report"};
   if(S.ended){const b=best();if(!b||S.total>b.total)setBest({total:S.total,name:S.group.name})}render()};
- const cl=$("close");if(cl)cl.onclick=()=>{modal=null;render();scrollTo(0,0)};
+ const cl=$("close");if(cl)cl.onclick=()=>{stopStage();modal=null;render();scrollTo(0,0)};
+ const wt=$("watch");if(wt)wt.onclick=()=>{modal={k:"stage"};render();runStage()};
+ const sbk=$("stageback");if(sbk)sbk.onclick=()=>{stopStage();modal={k:"report"};render()};
+ const snd=$("sound");if(snd)snd.onclick=music;
+ document.querySelectorAll("[data-venue]").forEach(b=>b.onclick=()=>{modal.v=b.dataset.venue;render()});
+ const lo=$("liveok");if(lo)lo.onclick=()=>{const v=VENUES.find(x=>x.id===modal.v);S.plan.push({id:"live",cost:v.cost,v:v.id});modal=null;render()};
  const ca=$("cancel");if(ca)ca.onclick=()=>{modal=null;render()};
  document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{modal.w=b.dataset.w;render()});
  document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{modal.dir=b.dataset.dir;render()});
@@ -642,7 +773,7 @@ function bind(){
 }
 function start(d){
  if(d&&d.S)S=d.S;else{try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}}
- if(d&&d.modal)modal=d.modal;
+ if(d&&d.modal)modal=d.modal.k==="stage"?{k:"report"}:d.modal;
  render();
 }
 const h=window.claude?.hot;
